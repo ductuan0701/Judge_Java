@@ -1,0 +1,12 @@
+/Users/ductuan/Documents/Judge/src/main/java/com/judge/dao/ProblemDAO.java
+/Users/ductuan/Documents/Judge/src/main/java/com/judge/models/ModelSolution.java
+/Users/ductuan/Documents/Judge/src/main/java/com/judge/database/Database.java
+/Users/ductuan/Documents/Judge/src/main/java/com/judge/TestAI.java
+/Users/ductuan/Documents/Judge/src/main/java/com/judge/MainApp.java
+/Users/ductuan/Documents/Judge/src/main/java/com/judge/dao/ModelSolutionDAO.java
+/Users/ductuan/Documents/Judge/src/main/java/com/judge/dao/TestcaseDAO.java
+/Users/ductuan/Documents/Judge/src/main/java/com/judge/services/AiService.java
+/Users/ductuan/Documents/Judge/src/main/java/com/judge/models/Problem.java
+/Users/ductuan/Documents/Judge/src/main/java/com/judge/controllers/MainController.java
+/Users/ductuan/Documents/Judge/src/main/java/com/judge/models/Testcase.java
+/Users/ductuan/Documents/Judge/src/main/java/com/judge/models/SolutionResult.java
