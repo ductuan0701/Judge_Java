@@ -41,7 +41,7 @@ public class ProblemDAO {
     }
 
     public boolean addProblem(Problem problem) {
-        String sql = "INSERT INTO Problems (title, content_text, image_url, time_limit, memory_limit, checker_code, checker_language) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO Problems (title, content_text, image_url, time_limit, memory_limit, checker_code, checker_language, validator_code, validator_language) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = Database.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             setProblemParameters(pstmt, problem);
@@ -61,11 +61,23 @@ public class ProblemDAO {
     }
 
     public boolean updateProblem(Problem problem) {
-        String sql = "UPDATE Problems SET title=?, content_text=?, image_url=?, time_limit=?, memory_limit=?, checker_code=?, checker_language=? WHERE id=?";
+        String sql = "UPDATE Problems SET title=?, content_text=?, image_url=?, time_limit=?, memory_limit=?, checker_code=?, checker_language=?, validator_code=?, validator_language=? WHERE id=?";
         try (Connection conn = Database.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             setProblemParameters(pstmt, problem);
-            pstmt.setInt(8, problem.getId());
+            pstmt.setInt(10, problem.getId());
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
+    public boolean deleteProblem(int id) {
+        String sql = "DELETE FROM Problems WHERE id=?";
+        try (Connection conn = Database.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setInt(1, id);
             return pstmt.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
@@ -81,6 +93,8 @@ public class ProblemDAO {
         pstmt.setInt(5, problem.getMemoryLimit());
         pstmt.setString(6, problem.getCheckerCode());
         pstmt.setString(7, problem.getCheckerLanguage());
+        pstmt.setString(8, problem.getValidatorCode());
+        pstmt.setString(9, problem.getValidatorLanguage());
     }
 
     private Problem mapResultSetToProblem(ResultSet rs) throws SQLException {
@@ -92,7 +106,9 @@ public class ProblemDAO {
                 rs.getInt("time_limit"),
                 rs.getInt("memory_limit"),
                 rs.getString("checker_code"),
-                rs.getString("checker_language")
+                rs.getString("checker_language"),
+                rs.getString("validator_code"),
+                rs.getString("validator_language")
         );
     }
 }

@@ -9,10 +9,13 @@ public class Problem {
     private int memoryLimit;
     private String checkerCode;
     private String checkerLanguage;
+    private String validatorCode;
+    private String validatorLanguage;
 
     public Problem() {}
 
-    public Problem(int id, String title, String contentText, String imageUrl, int timeLimit, int memoryLimit, String checkerCode, String checkerLanguage) {
+    public Problem(int id, String title, String contentText, String imageUrl, int timeLimit, int memoryLimit,
+                   String checkerCode, String checkerLanguage, String validatorCode, String validatorLanguage) {
         this.id = id;
         this.title = title;
         this.contentText = contentText;
@@ -21,6 +24,8 @@ public class Problem {
         this.memoryLimit = memoryLimit;
         this.checkerCode = checkerCode;
         this.checkerLanguage = checkerLanguage;
+        this.validatorCode = validatorCode;
+        this.validatorLanguage = validatorLanguage;
     }
 
     public int getId() { return id; }
@@ -46,4 +51,10 @@ public class Problem {
     
     public String getCheckerLanguage() { return checkerLanguage; }
     public void setCheckerLanguage(String checkerLanguage) { this.checkerLanguage = checkerLanguage; }
+
+    public String getValidatorCode() { return validatorCode; }
+    public void setValidatorCode(String validatorCode) { this.validatorCode = validatorCode; }
+
+    public String getValidatorLanguage() { return validatorLanguage; }
+    public void setValidatorLanguage(String validatorLanguage) { this.validatorLanguage = validatorLanguage; }
 }

@@ -72,7 +72,11 @@ public class ModelSolutionDAO {
         try (Connection conn = Database.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, result.getSolutionId());
-            pstmt.setInt(2, result.getTestcaseId());
+            if (result.getTestcaseId() <= 0) {
+                pstmt.setNull(2, java.sql.Types.INTEGER);
+            } else {
+                pstmt.setInt(2, result.getTestcaseId());
+            }
             pstmt.setString(3, result.getStatus());
             pstmt.setInt(4, result.getExecutionTime());
             pstmt.setInt(5, result.getMemoryUsed());
@@ -106,6 +110,71 @@ public class ModelSolutionDAO {
             e.printStackTrace();
         }
         return results;
+    }
+
+    /**
+     * Xoá toàn bộ kết quả chấm cũ của một solution trước khi chấm lại.
+     */
+    public void deleteResultsBySolutionId(int solutionId) {
+        String sql = "DELETE FROM SolutionResults WHERE solution_id = ?";
+        try (Connection conn = Database.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setInt(1, solutionId);
+            pstmt.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    /**
+     * Xoá một Solution khỏi DB.
+     */
+    public boolean deleteSolution(int solutionId) {
+        String sql = "DELETE FROM ModelSolutions WHERE id = ?";
+        try (Connection conn = Database.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setInt(1, solutionId);
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
+    /**
+     * Cập nhật tổng thời gian thực thi vào bảng ModelSolutions.
+     */
+    public boolean updateExecutionTime(int solutionId, int executionTime) {
+        String sql = "UPDATE ModelSolutions SET execution_time = ? WHERE id = ?";
+        try (Connection conn = Database.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setInt(1, executionTime);
+            pstmt.setInt(2, solutionId);
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
+    /**
+     * ICPC/IOI Pipeline: Tìm Reference Solution (code chuẩn AC) cho một bài toán.
+     * Ưu tiên: actual_verdict = 'AC' trước, sau đó expected_verdict = 'AC'.
+     */
+    public ModelSolution getACSolutionByProblemId(int problemId) {
+        String sql = "SELECT * FROM ModelSolutions WHERE problem_id = ? AND (actual_verdict = 'AC' OR expected_verdict = 'AC') ORDER BY CASE WHEN actual_verdict = 'AC' THEN 0 ELSE 1 END LIMIT 1";
+        try (Connection conn = Database.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setInt(1, problemId);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return mapResultSetToSolution(rs);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return null;
     }
 
     private ModelSolution mapResultSetToSolution(ResultSet rs) throws SQLException {

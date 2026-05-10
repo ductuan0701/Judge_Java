@@ -17,7 +17,7 @@ SET FOREIGN_KEY_CHECKS = 1;
 INSERT INTO Problems (id, title, content_text, image_url, time_limit, memory_limit, checker_code, checker_language) VALUES
 (1, 'Tính tổng 2 số A và B', 'Cho hai số nguyên dương A và B (A, B <= 10^9). Hãy in ra tổng của hai số đó.\nInput: 1 dòng chứa 2 số A và B.\nOutput: Tổng A + B.', 'https://example.com/img1.png', 1000, 256, '', ''),
 (2, 'Kiểm tra số nguyên tố', 'Cho một số nguyên dương N (N <= 10^12). Hãy kiểm tra xem N có phải là số nguyên tố hay không. In ra YES nếu đúng, ngược lại in ra NO.', '', 2000, 256, '', ''),
-(3, 'Đường đi ngắn nhất trong mê cung', 'Cho một ma trận N x M đại diện cho mê cung. Số 0 là đường đi, số 1 là tường. Tìm đường đi ngắn nhất từ góc (0,0) đến (N-1, M-1).', '', 1500, 512, 'bool checkValidPath(string ans, string userOut) { ... }', 'C++');
+(3, 'Đường đi ngắn nhất trong mê cung', 'Cho một ma trận N x M đại diện cho mê cung. Số 0 là đường đi, số 1 là tường. Tìm đường đi ngắn nhất từ góc (0,0) đến (N-1, M-1).', '', 1500, 512, 'import sys\n\ntry:\n    with open(sys.argv[2], "r") as f_user, open(sys.argv[3], "r") as f_exp:\n        user_ans = f_user.read().strip()\n        exp_ans = f_exp.read().strip()\n        if user_ans == exp_ans:\n            sys.exit(0)\n        else:\n            sys.exit(1)\nexcept Exception:\n    sys.exit(1)', 'Python');
 
 -- ==========================================
 -- 2. THÊM TESTCASES

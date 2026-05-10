@@ -7,7 +7,9 @@ CREATE TABLE IF NOT EXISTS Problems (
     time_limit INT,                 -- Tính bằng milliseconds
     memory_limit INT,               -- Dung lượng RAM giới hạn (KB/MB)
     checker_code TEXT,              -- Lưu code checker (C++ hoặc Python) nếu bài toán yêu cầu
-    checker_language VARCHAR(50)    -- Ngôn ngữ của checker
+    checker_language VARCHAR(50),   -- Ngôn ngữ của checker
+    validator_code TEXT,            -- ICPC/IOI: Code kiểm tra input có hợp lệ không
+    validator_language VARCHAR(50)  -- Ngôn ngữ của validator
 );
 
 -- 2. Bảng Testcases (Dữ liệu kiểm thử)

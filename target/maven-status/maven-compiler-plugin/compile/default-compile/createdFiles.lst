@@ -2,6 +2,7 @@ com/judge/dao/ModelSolutionDAO.class
 com/judge/models/SolutionResult.class
 com/judge/services/AiService.class
 com/judge/MainApp.class
+com/judge/services/JudgeEngine.class
 com/judge/models/Testcase.class
 com/judge/dao/TestcaseDAO.class
 com/judge/dao/ProblemDAO.class
