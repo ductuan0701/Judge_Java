@@ -24,6 +24,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.sql.Connection;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.List;
 
 public class MainController {
@@ -316,7 +318,9 @@ public class MainController {
                 "\nKHÔNG markdown." +
                 "\nKHÔNG giải thích thêm.";
 
-            String resp = AiService.generateContent(prompt);
+            String trimmed = trimPrompt(prompt, 3000);
+            if (!trimmed.equals(prompt)) System.out.println("[MainController] Prompt was trimmed from " + prompt.length() + " to " + trimmed.length() + " chars.");
+            String resp = AiService.generateContent(trimmed);
             if (resp.startsWith("Lỗi")) {
                 Platform.runLater(() -> { showAlert(Alert.AlertType.ERROR, "Lỗi AI", resp); btn.setText(origText); btn.setDisable(false); });
                 return;
@@ -325,7 +329,28 @@ public class MainController {
                 String cj = resp; int s = cj.indexOf('['); int e = cj.lastIndexOf(']');
                 if (s < 0 || e <= s) throw new Exception("AI không trả về JSON hợp lệ");
                 cj = cj.substring(s, e + 1);
-                JSONArray arr = new JSONArray(cj);
+                JSONArray arr = null;
+                try {
+                    arr = new JSONArray(cj);
+                } catch (org.json.JSONException firstJe) {
+                    System.err.println("[MainController] First JSON parse failed: " + firstJe.getMessage());
+                    System.err.println("[MainController] Raw AI response before sanitize:\n" + cj);
+                    // Attempt to sanitize common issues (markdown fences, smart quotes, trailing commas)
+                    String cleaned = sanitizeJsonArray(cj);
+                    System.err.println("[MainController] Sanitized JSON candidate:\n" + cleaned);
+                    try {
+                        arr = new JSONArray(cleaned);
+                    } catch (org.json.JSONException secondJe) {
+                        System.err.println("[MainController] Second JSON parse failed: " + secondJe.getMessage());
+                        final String raw = resp;
+                        final String sanit = cleaned;
+                        Platform.runLater(() -> {
+                            showAlert(Alert.AlertType.ERROR, "AI trả về JSON không hợp lệ:", secondJe.getMessage() + "\n\nRaw response (đã log ra console):\n" + (raw.length() > 2000 ? raw.substring(0,2000) + "..." : raw) + "\n\nSanitized candidate:\n" + (sanit.length() > 2000 ? sanit.substring(0,2000) + "..." : sanit));
+                            btn.setText(origText); btn.setDisable(false);
+                        });
+                        return;
+                    }
+                }
 
                 String compErr = JudgeEngine.compileRefSolution(refSol.getSourceCode(), refSol.getLanguage());
                 if (compErr != null) { Platform.runLater(() -> { showAlert(Alert.AlertType.ERROR, "Compile Error", compErr); btn.setText(origText); btn.setDisable(false); }); return; }
@@ -366,6 +391,75 @@ public class MainController {
         }).start();
     }
 
+    // Trim prompt to a maximum number of characters, preserving JSON/output instructions if possible
+    private String trimPrompt(String p, int maxChars) {
+        if (p == null) return p;
+        if (p.length() <= maxChars) return p;
+        // Try to keep the important header and the final instructions by taking start and end slices
+        int head = Math.max(1024, maxChars / 3);
+        int tail = Math.max(1024, maxChars - head - 32);
+        String start = p.substring(0, head);
+        String end = p.substring(p.length() - tail);
+        return start + "\n...\n" + end + "\n\n[TRUNCATED PROMPT]";
+    }
+
+    // Attempt to fix common JSON problems produced by LLMs before parsing
+    private String sanitizeJsonArray(String s) {
+        if (s == null) return null;
+        String t = s;
+        // Remove fenced code blocks (``` ... ```)
+        t = t.replaceAll("(?s)```.*?``+?", "");
+        // Replace smart quotes with straight quotes
+        t = t.replace("“", "\"");
+        t = t.replace("”", "\"");
+        t = t.replace("‘", "'");
+        t = t.replace("’", "'");
+        // Remove any leading/trailing non-json characters (keep first '[' and last ']')
+        int si = t.indexOf('[');
+        int ei = t.lastIndexOf(']');
+        if (si >= 0 && ei > si) t = t.substring(si, ei + 1);
+        // Remove trailing commas before closing braces/brackets
+        t = t.replaceAll(",\\s*([}\\]])", "$1");
+        // Remove any occurrence of unescaped backticks
+        t = t.replace("`", "");
+        // Trim whitespace
+        t = t.trim();
+
+        // Replace single-quoted keys like 'key': with "key":
+        try {
+            t = t.replaceAll("'\\s*([a-zA-Z0-9_\\- ]+)\\s*'\\s*:", "\"$1\":");
+        } catch (Exception ex) { }
+
+        // Replace values in single quotes: : 'value'  -> : "value"
+        try {
+            t = t.replaceAll(":\\s*'([^']*)'(?=\\s*[,}])", ":\"$1\"");
+        } catch (Exception ex) { }
+
+        // Escape literal newlines inside double-quoted JSON string values
+        try {
+            Pattern strPat = Pattern.compile("\"((?:[^\\\"\\\\]|\\\\.)*)\"");
+            Matcher m = strPat.matcher(t);
+            StringBuffer sb = new StringBuffer();
+            while (m.find()) {
+                String inner = m.group(1);
+                if (inner.indexOf('\n') >= 0 || inner.indexOf('\r') >= 0) {
+                    String esc = inner.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r");
+                    esc = esc.replace("\"", "\\\"");
+                    m.appendReplacement(sb, "\"" + esc + "\"");
+                } else {
+                    // keep original match
+                    m.appendReplacement(sb, "\"" + inner.replace("\\", "\\\\").replace("\"", "\\\"") + "\"");
+                }
+            }
+            m.appendTail(sb);
+            t = sb.toString();
+        } catch (Exception ex) {
+            System.err.println("[MainController] sanitize string-escape failed: " + ex.getMessage());
+        }
+
+        return t;
+    }
+
     // ==================== TAB 3 ====================
     private void setupComboBoxes() {
         cbLanguage.setItems(FXCollections.observableArrayList("C++", "Java", "Python"));
@@ -386,6 +480,17 @@ public class MainController {
         colSolExpected.setCellValueFactory(new PropertyValueFactory<>("expectedVerdict"));
         colSolActual.setCellValueFactory(new PropertyValueFactory<>("actualVerdict"));
         tableSolutions.setItems(solutionList);
+        // When a solution row is selected, populate the editor fields on the right
+        tableSolutions.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> {
+            if (n != null) {
+                txtSourceCode.setText(n.getSourceCode() != null ? n.getSourceCode() : "");
+                if (n.getLanguage() != null) cbLanguage.getSelectionModel().select(n.getLanguage());
+                if (n.getExpectedVerdict() != null) cbExpectedVerdict.getSelectionModel().select(n.getExpectedVerdict());
+            } else {
+                txtSourceCode.clear();
+            }
+        });
+
         cbProblemForSolution.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> {
             if (n != null) loadSolutions(n.getId());
         });
@@ -421,7 +526,11 @@ public class MainController {
             String prompt = "Đề bài:\n" + p.getContentText() +
                 "\n\nViết code " + lang + " với kết quả mong muốn: " + expected + ".\n" +
                 (expected.equals("WA") ? "Cố tình viết sai logic." : expected.equals("TLE") ? "Viết thuật toán chậm." : "Viết thuật toán đúng và tối ưu.") +
-                "\nChỉ trả về MÃ NGUỒN, không markdown.";
+                "\nYÊU CẦU BẮT BUỘC:" +
+                "\n- Chỉ trả về duy nhất MÃ NGUỒN, tuyệt đối không giải thích." +
+                "\n- KHÔNG dùng markdown headers (như # ) bên trong code." +
+                "\n- Nếu là C++ hoặc Java, PHẢI dùng // để comment, tuyệt đối không dùng #." +
+                "\n- Code phải compile được ngay.";
             String resp = AiService.generateContent(prompt);
             Platform.runLater(() -> {
                 if (resp.startsWith("Lỗi")) { showAlert(Alert.AlertType.ERROR, "Lỗi", resp); }

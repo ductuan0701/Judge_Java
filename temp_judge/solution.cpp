@@ -1,63 +1,72 @@
 #include <iostream>
 #include <vector>
-#include <queue>
-#include <string>
+#include <algorithm>
 
 using namespace std;
 
-struct State {
-    int r, c, dist;
-    string path;
+// Cấu trúc lưu trữ đoạn phủ sóng của mỗi ăng-ten
+struct Interval {
+    long long start;
+    long long end;
 };
 
+// Hàm so sánh để sắp xếp: Ưu tiên điểm bắt đầu nhỏ nhất. 
+// Nếu điểm bắt đầu bằng nhau, ưu tiên điểm kết thúc lớn nhất.
+bool compareIntervals(const Interval& a, const Interval& b) {
+    if (a.start != b.start) {
+        return a.start < b.start;
+    }
+    return a.end > b.end;
+}
+
 int main() {
+    // Tối ưu hóa tốc độ đọc ghi I/O
     ios_base::sync_with_stdio(false);
     cin.tie(NULL);
 
-    int n, m;
-    if (!(cin >> n >> m)) return 0;
+    long long N, L;
+    if (!(cin >> N >> L)) return 0;
 
-    vector<vector<int>> grid(n, vector<int>(m));
-    for (int i = 0; i < n; ++i) {
-        for (int j = 0; j < m; ++j) {
-            cin >> grid[i][j];
+    vector<Interval> intervals(N);
+    for (int i = 0; i < N; ++i) {
+        long long x, r;
+        cin >> x >> r;
+        // Chuyển đổi tọa độ và bán kính thành đoạn [start, end]
+        intervals[i].start = x - r;
+        intervals[i].end = x + r;
+    }
+
+    // Sắp xếp các đoạn phủ sóng
+    sort(intervals.begin(), intervals.end(), compareIntervals);
+
+    long long current_end = 0; // Điểm xa nhất hiện tại đã được phủ sóng
+    int ans = 0;               // Số lượng ăng-ten cần dùng
+    int i = 0;
+
+    // Lặp cho đến khi phủ hết chiều dài L
+    while (current_end < L) {
+        long long max_end = current_end;
+        
+        // Tìm ăng-ten có thể nối tiếp vùng hiện tại và vươn xa nhất
+        while (i < N && intervals[i].start <= current_end) {
+            if (intervals[i].end > max_end) {
+                max_end = intervals[i].end;
+            }
+            i++;
         }
-    }
 
-    if (grid[0][0] == 1 || grid[n - 1][m - 1] == 1) {
-        cout << -1 << "\n";
-        return 0;
-    }
-
-    queue<State> q;
-    vector<vector<bool>> visited(n, vector<bool>(m, false));
-
-    q.push({0, 0, 0, ""});
-    visited[0][0] = true;
-
-    int dx[] = {0, 1, 0, -1};
-    int dy[] = {1, 0, -1, 0};
-    char dirChar[] = {'R', 'D', 'L', 'U'};
-
-    while (!q.empty()) {
-        State curr = q.front();
-        q.pop();
-
-        if (curr.r == n - 1 && curr.c == m - 1) {
-            cout << curr.path << "\n";
+        // Nếu không tìm được ăng-ten nào nối tiếp (bị đứt quãng)
+        if (max_end == current_end) {
+            cout << -1 << "\n";
             return 0;
         }
 
-        for (int i = 0; i < 4; ++i)            int nr = curr.r + dx[i];
-            int nc = curr.c + dy[i];
-
-            if (nr >= 0 && nr < n && nc >= 0 && nc < m && grid[nr][nc] == 0 && !visited[nr][nc]) {
-                visited[nr][nc] = true;
-                q.push({nr, nc, curr.dist + 1, curr.path + dirChar[i]});
-            }
-        }
+        // Cập nhật điểm xa nhất đã phủ và tăng số lượng ăng-ten
+        current_end = max_end;
+        ans++;
     }
 
-    cout << -1 << "\n";
+    // In ra số lượng ăng-ten tối thiểu
+    cout << ans << "\n";
     return 0;
 }
