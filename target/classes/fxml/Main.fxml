@@ -11,6 +11,7 @@
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
@@ -53,11 +54,18 @@
                                                 <TextField fx:id="txtImageUrl" promptText="Đường dẫn ảnh (nếu có)" styleClass="input-field" />
                                                 <HBox spacing="10.0">
                                                     <children>
+                                                        <Button mnemonicParsing="false" onAction="#handleChooseImage" styleClass="btn-primary" text="📁 Chọn ảnh" HBox.hgrow="ALWAYS" maxWidth="1.7976931348623157E308" />
+                                                        <Button mnemonicParsing="false" onAction="#handleViewImage" styleClass="btn-primary" text="🖼 Xem ảnh" HBox.hgrow="ALWAYS" maxWidth="1.7976931348623157E308" />
+                                                    </children>
+                                                </HBox>
+                                                <HBox spacing="10.0">
+                                                    <children>
                                                         <TextField fx:id="txtTimeLimit" promptText="Time (ms)" styleClass="input-field" HBox.hgrow="ALWAYS" />
                                                         <TextField fx:id="txtMemoryLimit" promptText="Memory (KB)" styleClass="input-field" HBox.hgrow="ALWAYS" />
                                                     </children>
                                                 </HBox>
                                                 <TextArea fx:id="txtCheckerCode" prefHeight="60.0" promptText="Code Checker (C++/Python)..." styleClass="input-field" wrapText="true" />
+                                                <Button mnemonicParsing="false" onAction="#handleAiGenerateChecker" prefWidth="300.0" style="-fx-background-color: #9C27B0;" styleClass="btn-primary" text="🤖 AI Sinh Checker" />
                                                 <TextArea fx:id="txtValidatorCode" prefHeight="60.0" promptText="Code Validator (C++/Python)..." styleClass="input-field" wrapText="true" />
                                                 <Button mnemonicParsing="false" onAction="#handleSaveProblem" prefWidth="300.0" styleClass="btn-success" text="💾 Lưu Bài Tập" />
                                                 <Button mnemonicParsing="false" onAction="#handleDeleteProblem" prefWidth="300.0" style="-fx-background-color: #F44336;" styleClass="btn-primary" text="🗑 Xóa Bài Tập đang chọn" />

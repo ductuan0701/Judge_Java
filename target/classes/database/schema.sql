@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS Problems (
     title VARCHAR(255),
     content_text TEXT,
     image_url VARCHAR(500),         -- Lưu đường dẫn ảnh đề bài nếu có
+    image_data LONGBLOB,            -- Lưu ảnh đề bài dạng byte[] (binary)
     time_limit INT,                 -- Tính bằng milliseconds
     memory_limit INT,               -- Dung lượng RAM giới hạn (KB/MB)
     checker_code TEXT,              -- Lưu code checker (C++ hoặc Python) nếu bài toán yêu cầu

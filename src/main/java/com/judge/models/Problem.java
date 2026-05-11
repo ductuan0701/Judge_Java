@@ -5,6 +5,7 @@ public class Problem {
     private String title;
     private String contentText;
     private String imageUrl;
+    private byte[] imageData;
     private int timeLimit;
     private int memoryLimit;
     private String checkerCode;
@@ -28,6 +29,12 @@ public class Problem {
         this.validatorLanguage = validatorLanguage;
     }
 
+    public Problem(int id, String title, String contentText, String imageUrl, byte[] imageData, int timeLimit, int memoryLimit,
+                   String checkerCode, String checkerLanguage, String validatorCode, String validatorLanguage) {
+        this(id, title, contentText, imageUrl, timeLimit, memoryLimit, checkerCode, checkerLanguage, validatorCode, validatorLanguage);
+        this.imageData = imageData;
+    }
+
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
     
@@ -39,6 +46,9 @@ public class Problem {
     
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+    
+    public byte[] getImageData() { return imageData; }
+    public void setImageData(byte[] imageData) { this.imageData = imageData; }
     
     public int getTimeLimit() { return timeLimit; }
     public void setTimeLimit(int timeLimit) { this.timeLimit = timeLimit; }

@@ -41,7 +41,7 @@ public class ProblemDAO {
     }
 
     public boolean addProblem(Problem problem) {
-        String sql = "INSERT INTO Problems (title, content_text, image_url, time_limit, memory_limit, checker_code, checker_language, validator_code, validator_language) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO Problems (title, content_text, image_url, image_data, time_limit, memory_limit, checker_code, checker_language, validator_code, validator_language) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = Database.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             setProblemParameters(pstmt, problem);
@@ -61,11 +61,11 @@ public class ProblemDAO {
     }
 
     public boolean updateProblem(Problem problem) {
-        String sql = "UPDATE Problems SET title=?, content_text=?, image_url=?, time_limit=?, memory_limit=?, checker_code=?, checker_language=?, validator_code=?, validator_language=? WHERE id=?";
+        String sql = "UPDATE Problems SET title=?, content_text=?, image_url=?, image_data=?, time_limit=?, memory_limit=?, checker_code=?, checker_language=?, validator_code=?, validator_language=? WHERE id=?";
         try (Connection conn = Database.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             setProblemParameters(pstmt, problem);
-            pstmt.setInt(10, problem.getId());
+            pstmt.setInt(11, problem.getId());
             return pstmt.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
@@ -89,16 +89,21 @@ public class ProblemDAO {
         pstmt.setString(1, problem.getTitle());
         pstmt.setString(2, problem.getContentText());
         pstmt.setString(3, problem.getImageUrl());
-        pstmt.setInt(4, problem.getTimeLimit());
-        pstmt.setInt(5, problem.getMemoryLimit());
-        pstmt.setString(6, problem.getCheckerCode());
-        pstmt.setString(7, problem.getCheckerLanguage());
-        pstmt.setString(8, problem.getValidatorCode());
-        pstmt.setString(9, problem.getValidatorLanguage());
+        if (problem.getImageData() != null) {
+            pstmt.setBytes(4, problem.getImageData());
+        } else {
+            pstmt.setNull(4, java.sql.Types.VARBINARY);
+        }
+        pstmt.setInt(5, problem.getTimeLimit());
+        pstmt.setInt(6, problem.getMemoryLimit());
+        pstmt.setString(7, problem.getCheckerCode());
+        pstmt.setString(8, problem.getCheckerLanguage());
+        pstmt.setString(9, problem.getValidatorCode());
+        pstmt.setString(10, problem.getValidatorLanguage());
     }
 
     private Problem mapResultSetToProblem(ResultSet rs) throws SQLException {
-        return new Problem(
+        Problem p = new Problem(
                 rs.getInt("id"),
                 rs.getString("title"),
                 rs.getString("content_text"),
@@ -110,5 +115,11 @@ public class ProblemDAO {
                 rs.getString("validator_code"),
                 rs.getString("validator_language")
         );
+        try {
+            p.setImageData(rs.getBytes("image_data"));
+        } catch (SQLException e) {
+            // Column may not exist yet in older schema
+        }
+        return p;
     }
 }

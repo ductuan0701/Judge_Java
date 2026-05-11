@@ -18,11 +18,18 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
 import javafx.util.StringConverter;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.nio.file.Files;
 import java.sql.Connection;
 import java.util.List;
 
@@ -47,6 +54,8 @@ public class MainController {
     @FXML private TableColumn<Problem, Integer> colTimeLimit;
     @FXML private TableColumn<Problem, Integer> colMemoryLimit;
     private ObservableList<Problem> problemList = FXCollections.observableArrayList();
+    private byte[] selectedImageData; // Lưu ảnh đã chọn dạng byte[]
+    private String selectedImageMimeType; // MIME type của ảnh đã chọn
 
     // --- TAB 2 ---
     @FXML private ComboBox<Problem> cbProblemForTestcase;
@@ -124,6 +133,8 @@ public class MainController {
                 txtMemoryLimit.setText(String.valueOf(n.getMemoryLimit()));
                 txtCheckerCode.setText(n.getCheckerCode() != null ? n.getCheckerCode() : "");
                 txtValidatorCode.setText(n.getValidatorCode() != null ? n.getValidatorCode() : "");
+                selectedImageData = n.getImageData();
+                selectedImageMimeType = guessImageMimeType(n.getImageUrl());
             }
         });
     }
@@ -154,6 +165,7 @@ public class MainController {
             selected.setTitle(txtProblemTitle.getText());
             selected.setContentText(txtProblemContent.getText());
             selected.setImageUrl(txtImageUrl.getText());
+            selected.setImageData(selectedImageData);
             selected.setTimeLimit(tl); selected.setMemoryLimit(ml);
             selected.setCheckerCode(cc); selected.setCheckerLanguage(cl);
             selected.setValidatorCode(vc); selected.setValidatorLanguage(vl);
@@ -163,7 +175,7 @@ public class MainController {
             }
         } else {
             Problem p = new Problem(0, txtProblemTitle.getText(), txtProblemContent.getText(),
-                    txtImageUrl.getText(), tl, ml, cc, cl, vc, vl);
+                    txtImageUrl.getText(), selectedImageData, tl, ml, cc, cl, vc, vl);
             if (problemDAO.addProblem(p)) {
                 showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đã thêm bài tập!");
                 loadProblems(); clearProblemForm();
@@ -191,7 +203,134 @@ public class MainController {
         txtProblemTitle.clear(); txtProblemContent.clear(); txtImageUrl.clear();
         txtTimeLimit.clear(); txtMemoryLimit.clear(); txtCheckerCode.clear();
         if (txtValidatorCode != null) txtValidatorCode.clear();
+        selectedImageData = null;
+        selectedImageMimeType = null;
         tableProblems.getSelectionModel().clearSelection();
+    }
+
+    @FXML
+    void handleChooseImage(ActionEvent event) {
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Chọn ảnh đề bài");
+        fileChooser.getExtensionFilters().addAll(
+            new FileChooser.ExtensionFilter("Image Files", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp"),
+            new FileChooser.ExtensionFilter("All Files", "*.*")
+        );
+        File file = fileChooser.showOpenDialog(txtImageUrl.getScene().getWindow());
+        if (file != null) {
+            try {
+                selectedImageData = Files.readAllBytes(file.toPath());
+                selectedImageMimeType = guessImageMimeType(file.getName());
+                txtImageUrl.setText(file.getAbsolutePath());
+                showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đã chọn ảnh: " + file.getName() + " (" + (selectedImageData.length / 1024) + " KB)");
+            } catch (Exception e) {
+                showAlert(Alert.AlertType.ERROR, "Lỗi", "Không thể đọc file ảnh: " + e.getMessage());
+            }
+        }
+    }
+
+    @FXML
+    void handleViewImage(ActionEvent event) {
+        byte[] imgData = selectedImageData;
+        // Nếu chưa có ảnh trong memory, thử đọc từ đường dẫn
+        if (imgData == null || imgData.length == 0) {
+            String path = txtImageUrl.getText();
+            if (path != null && !path.trim().isEmpty()) {
+                try {
+                    File f = new File(path.trim());
+                    if (f.exists()) {
+                        imgData = Files.readAllBytes(f.toPath());
+                    }
+                } catch (Exception e) {
+                    // ignore
+                }
+            }
+        }
+        if (imgData == null || imgData.length == 0) {
+            showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Chưa có ảnh nào được chọn hoặc lưu.");
+            return;
+        }
+        try {
+            Image image = new Image(new ByteArrayInputStream(imgData));
+            ImageView imageView = new ImageView(image);
+            imageView.setPreserveRatio(true);
+            imageView.setFitWidth(600);
+            imageView.setFitHeight(500);
+
+            ScrollPane scrollPane = new ScrollPane(imageView);
+            scrollPane.setFitToWidth(true);
+            scrollPane.setPrefSize(620, 520);
+
+            Dialog<Void> dialog = new Dialog<>();
+            dialog.setTitle("Xem ảnh đề bài");
+            dialog.setHeaderText(txtImageUrl.getText());
+            dialog.getDialogPane().setContent(scrollPane);
+            dialog.getDialogPane().getButtonTypes().add(ButtonType.OK);
+            dialog.getDialogPane().setPrefSize(650, 580);
+            dialog.showAndWait();
+        } catch (Exception e) {
+            showAlert(Alert.AlertType.ERROR, "Lỗi", "Không thể hiển thị ảnh: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    void handleAiGenerateChecker(ActionEvent event) {
+        if (txtProblemContent.getText().isEmpty()) {
+            showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Vui lòng nhập nội dung bài tập trước.");
+            return;
+        }
+        Button btn = (Button) event.getSource();
+        String origText = btn.getText();
+        btn.setText("Đang sinh..."); btn.setDisable(true);
+
+        final byte[] imgData = selectedImageData;
+        final String imgMime = selectedImageMimeType;
+
+        new Thread(() -> {
+            String prompt = "Đề bài:\n" + txtProblemContent.getText() +
+                "\n\nBạn là chuyên gia viết checker cho các bài thi competitive programming (ICPC/IOI)." +
+                "\n\nNHIỆM VỤ: Viết code checker cho bài toán trên." +
+                "\nChecker nhận 3 file: input, output (của thí sinh), answer (đáp án chuẩn)." +
+                "\nChecker trả về: AC nếu output đúng, WA nếu sai." +
+                "\n\nQUY TẮC:" +
+                "\n- Nếu bài chỉ có 1 đáp án duy nhất: so khớp chính xác (trim whitespace)." +
+                "\n- Nếu bài có nhiều đáp án: checker phải kiểm tra tính hợp lệ." +
+                "\n- Nếu bài có floating point: dùng epsilon (thường 1e-6 hoặc 1e-9)." +
+                "\n- Viết bằng C++ hoặc Python." +
+                "\n\nFORMAT CODE:" +
+                "\n- C++: đọc từ 3 file argv[1], argv[2], argv[3]" +
+                "\n- Python: đọc từ sys.argv[1], sys.argv[2], sys.argv[3]" +
+                "\n- In ra stdout: AC hoặc WA" +
+                "\n\nNếu có ảnh đính kèm, hãy phân tích ảnh để hiểu thêm đề bài." +
+                "\n\nChỉ trả về MÃ NGUỒN, không markdown, không giải thích.";
+
+            String resp;
+            if (imgData != null && imgData.length > 0 && imgMime != null) {
+                resp = AiService.generateContentWithImage(prompt, imgData, imgMime);
+            } else {
+                resp = AiService.generateContent(prompt);
+            }
+            Platform.runLater(() -> {
+                if (resp.startsWith("Lỗi")) {
+                    showAlert(Alert.AlertType.ERROR, "Lỗi AI", resp);
+                } else {
+                    String code = resp;
+                    int si = code.indexOf("```"); if (si >= 0) { int ei = code.lastIndexOf("```"); if (ei > si) { code = code.substring(si+3, ei); int nl = code.indexOf('\n'); if (nl >= 0 && nl < 15) code = code.substring(nl+1); } }
+                    txtCheckerCode.setText(code.trim());
+                }
+                btn.setText(origText); btn.setDisable(false);
+            });
+        }).start();
+    }
+
+    private String guessImageMimeType(String filename) {
+        if (filename == null) return "image/png";
+        String lower = filename.toLowerCase();
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+        if (lower.endsWith(".gif")) return "image/gif";
+        if (lower.endsWith(".bmp")) return "image/bmp";
+        if (lower.endsWith(".webp")) return "image/webp";
+        return "image/png";
     }
 
     // ==================== TAB 2 ====================
