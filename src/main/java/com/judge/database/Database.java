@@ -15,7 +15,7 @@ public class Database {
             config.setJdbcUrl("jdbc:mysql://localhost:3306/judge_db?useSSL=false&serverTimezone=UTC");
             config.setUsername("root");
             config.setPassword("MatKhauCuaTuan123"); // Đổi thành mật khẩu của bạn
-            
+
             // Connection Pool settings
             config.setMaximumPoolSize(10);
             config.setMinimumIdle(2);
