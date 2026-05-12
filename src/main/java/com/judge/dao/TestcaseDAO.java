@@ -11,7 +11,7 @@ public class TestcaseDAO {
 
     public List<Testcase> getTestcasesByProblemId(int problemId) {
         List<Testcase> testcases = new ArrayList<>();
-        String sql = "SELECT * FROM Testcases WHERE problem_id = ?";
+        String sql = "SELECT * FROM Testcases WHERE problem_id = ? AND deleted_at IS NULL";
         try (Connection conn = Database.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, problemId);
@@ -47,7 +47,8 @@ public class TestcaseDAO {
     }
 
     public boolean deleteTestcase(int id) {
-        String sql = "DELETE FROM Testcases WHERE id = ?";
+        // Soft-delete
+        String sql = "UPDATE Testcases SET deleted_at = NOW() WHERE id = ?";
         try (Connection conn = Database.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, id);

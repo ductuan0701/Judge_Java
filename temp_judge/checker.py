@@ -1,38 +1,54 @@
 import sys
 
-try:
-    with open(sys.argv[1], "r") as f_in, open(sys.argv[2], "r") as f_user, open(sys.argv[3], "r") as f_exp:
-        lines = f_in.read().strip().split("\n")
-        N, M = map(int, lines[0].split())
-        grid = [list(map(int, line.split())) for line in lines[1:]]
-        
-        user_ans = f_user.read().strip()
-        user_moves = list(user_ans.replace(" ", ""))
-        exp_len = int(f_exp.read().strip())
-        
-        if exp_len == -1:
-            if user_ans == "-1":
-                sys.exit(0)
-            else:
-                sys.exit(1)
-                
-        if len(user_moves) != exp_len:
-            sys.exit(1)
-            
-        x, y = 0, 0
-        for m in user_moves:
-            if m == "R": y += 1
-            elif m == "L": y -= 1
-            elif m == "D": x += 1
-            elif m == "U": x -= 1
-            else: sys.exit(1)
-            
-            if x < 0 or x >= N or y < 0 or y >= M: sys.exit(1)
-            if grid[x][y] == 1: sys.exit(1)
-            
-        if x == N - 1 and y == M - 1:
-            sys.exit(0)
-        else:
-            sys.exit(1)
-except Exception as e:
-    sys.exit(1)
+def main():
+    if len(sys.argv) != 4:
+        # In competitive programming environments, sys.argv is usually guaranteed to have 3 arguments plus script name.
+        # This check is for robustness in a general Python environment.
+        # For checker purposes, we typically just proceed assuming correct arguments.
+        # print("Usage: python checker.py <input_file> <output_file> <answer_file>")
+        sys.exit(1)
+
+    # input_file_path = sys.argv[1] # The checker for this specific problem does not need to read the input file.
+    output_file_path = sys.argv[2]
+    answer_file_path = sys.argv[3]
+
+    contestant_answer = None
+    try:
+        with open(output_file_path, 'r') as f_out:
+            contestant_output_str = f_out.read().strip()
+            contestant_answer = int(contestant_output_str)
+    except FileNotFoundError:
+        print("WA") # Contestant's output file not found.
+        sys.exit(0)
+    except ValueError:
+        print("WA") # Contestant's output is not a valid integer.
+        sys.exit(0)
+    except Exception:
+        print("WA") # Other unexpected errors when reading contestant's output.
+        sys.exit(0)
+
+    correct_answer = None
+    try:
+        with open(answer_file_path, 'r') as f_ans:
+            correct_answer_str = f_ans.read().strip()
+            correct_answer = int(correct_answer_str)
+    except FileNotFoundError:
+        # This usually indicates an issue with the judge system's setup, not the contestant.
+        # For competitive programming, reporting "WA" is a common fallback if such an error occurs.
+        print("WA")
+        sys.exit(0)
+    except ValueError:
+        # This indicates an issue with the judge's provided answer file.
+        print("WA")
+        sys.exit(0)
+    except Exception:
+        print("WA")
+        sys.exit(0)
+
+    if contestant_answer == correct_answer:
+        print("AC")
+    else:
+        print("WA")
+
+if __name__ == '__main__':
+    main()

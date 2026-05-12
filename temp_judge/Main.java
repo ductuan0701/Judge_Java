@@ -1,64 +1,43 @@
-#include <iostream>
-#include <vector>
-#include <queue>
-#include <string>
+import java.util.Scanner;
 
-using namespace std;
-
-struct State {
-    int r, c, dist;
-    string path;
-};
-
-int main() {
-    ios_base::sync_with_stdio(false);
-    cin.tie(NULL);
-
-    int n, m;
-    if (!(cin >> n >> m)) return 0;
-
-    vector<vector<int>> grid(n, vector<int>(m));
-    for (int i = 0; i < n; ++i) {
-        for (int j = 0; j < m; ++j) {
-            cin >> grid[i][j];
+public class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        if (!sc.hasNextLine()) return;
+        String s = sc.nextLine();
+        if (!sc.hasNextLine()) {
+            System.out.println(s.length());
+            return;
         }
-    }
+        String t = sc.nextLine();
 
-    if (grid[0][0] == 1 || grid[n - 1][m - 1] == 1) {
-        cout << -1 << "\n";
-        return 0;
-    }
+        int n = s.length();
+        int m = t.length();
 
-    queue<State> q;
-    vector<vector<bool>> visited(n, vector<bool>(m, false));
+        // dp[i][j] represents the edit distance between s[0...i-1] and t[0...j-1]
+        int[][] dp = new int[n + 1][m + 1];
 
-    q.push({0, 0, 0, ""});
-    visited[0][0] = true;
-
-    int dx[] = {0, 1, 0, -1};
-    int dy[] = {1, 0, -1, 0};
-    char dirChar[] = {'R', 'D', 'L', 'U'};
-
-    while (!q.empty()) {
-        State curr = q.front();
-        q.pop();
-
-        if (curr.r == n - 1 && curr.c == m - 1) {
-            cout << curr.path << "\n";
-            return 0;
-        }
-
-        for (int i = 0; i < 4; ++i) {
-            int nr = curr.r + dx[i];
-            int nc = curr.c + dy[i];
-
-            if (nr >= 0 && nr < n && nc >= 0 && nc < m && grid[nr][nc] == 0 && !visited[nr][nc]) {
-                visited[nr][nc] = true;
-                q.push({nr, nc, curr.dist + 1, curr.path + dirChar[i]});
+        for (int i = 0; i <= n; i++) {
+            for (int j = 0; j <= m; j++) {
+                if (i == 0) {
+                    dp[i][j] = j; // All characters of T are inserted
+                } else if (j == 0) {
+                    dp[i][j] = i; // All characters of S are deleted
+                } else if (s.charAt(i - 1) == t.charAt(j - 1)) {
+                    dp[i][j] = dp[i - 1][j - 1]; // Characters match, no operation needed
+                } else {
+                    // Min of Replace, Insert, Delete
+                    dp[i][j] = 1 + Math.min(dp[i - 1][j - 1], 
+                                   Math.min(dp[i][j - 1], dp[i - 1][j]));
+                }
             }
         }
-    }
 
-    cout << -1 << "\n";
-    return 0;
+        System.out.println(dp[n][m]);
+        sc.close();
+    }
 }
+
+// Thuat toan: Quy hoach dong (Levenshtein Distance)
+// Do phuc tap thoi gian: O(N * M)
+// Do phuc tap khong gian: O(N * M)

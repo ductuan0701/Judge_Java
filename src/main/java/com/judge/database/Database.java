@@ -3,6 +3,8 @@ package com.judge.database;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 
+import java.io.InputStream;
+import java.util.Properties;
 import java.sql.Connection;
 import java.sql.SQLException;
 
@@ -11,10 +13,21 @@ public class Database {
 
     static {
         try {
+            Properties props = new Properties();
+            try (InputStream in = Database.class.getResourceAsStream("/config.properties")) {
+                if (in != null) props.load(in);
+            } catch (Exception ex) {
+                System.err.println("Không đọc được config.properties từ classpath: " + ex.getMessage());
+            }
+
+            String jdbcUrl = props.getProperty("db.url", "jdbc:mysql://localhost:3306/judge_db2?useSSL=false&serverTimezone=UTC");
+            String dbUser = props.getProperty("db.user", "root");
+            String dbPass = props.getProperty("db.password", "MatKhauCuaTuan123");
+
             HikariConfig config = new HikariConfig();
-            config.setJdbcUrl("jdbc:mysql://localhost:3306/judge_db?useSSL=false&serverTimezone=UTC");
-            config.setUsername("root");
-            config.setPassword("MatKhauCuaTuan123"); // Đổi thành mật khẩu của bạn
+            config.setJdbcUrl(jdbcUrl);
+            config.setUsername(dbUser);
+            config.setPassword(dbPass);
 
             // Connection Pool settings
             config.setMaximumPoolSize(10);
@@ -24,7 +37,7 @@ public class Database {
             config.setConnectionTimeout(10000);
 
             dataSource = new HikariDataSource(config);
-            System.out.println("✅ HikariCP Connection Pool initialized successfully.");
+            System.out.println("✅ HikariCP initialized. URL=" + jdbcUrl + " user=" + dbUser);
         } catch (Exception e) {
             System.err.println("⚠ Failed to initialize HikariCP Connection Pool: " + e.getMessage());
             e.printStackTrace();

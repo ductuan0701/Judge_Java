@@ -96,6 +96,7 @@
                                                     <children>
                                                         <Button mnemonicParsing="false" onAction="#handleSaveProblem" styleClass="btn-success-sm" text="💾 Lưu" />
                                                         <Button mnemonicParsing="false" onAction="#handleAiGenerateChecker" styleClass="btn-ai" text="🤖 AI Sinh Checker" />
+                                                        <Button mnemonicParsing="false" onAction="#handleAiGenerateValidator" styleClass="btn-ai" text="🛡️ AI Sinh Validator" />
                                                         <Button mnemonicParsing="false" onAction="#handleDeleteProblem" styleClass="btn-danger-sm" text="🗑 Xóa" />
                                                     </children>
                                                 </HBox>

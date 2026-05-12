@@ -12,7 +12,7 @@ public class ModelSolutionDAO {
 
     public List<ModelSolution> getSolutionsByProblemId(int problemId) {
         List<ModelSolution> solutions = new ArrayList<>();
-        String sql = "SELECT * FROM ModelSolutions WHERE problem_id = ?";
+        String sql = "SELECT * FROM ModelSolutions WHERE problem_id = ? AND deleted_at IS NULL";
         try (Connection conn = Database.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, problemId);
@@ -55,7 +55,7 @@ public class ModelSolutionDAO {
     }
 
     public boolean updateActualVerdict(int solutionId, String actualVerdict) {
-        String sql = "UPDATE ModelSolutions SET actual_verdict = ? WHERE id = ?";
+        String sql = "UPDATE ModelSolutions SET actual_verdict = ? WHERE id = ? AND deleted_at IS NULL";
         try (Connection conn = Database.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setString(1, actualVerdict);
@@ -130,7 +130,8 @@ public class ModelSolutionDAO {
      * Xoá một Solution khỏi DB.
      */
     public boolean deleteSolution(int solutionId) {
-        String sql = "DELETE FROM ModelSolutions WHERE id = ?";
+        // Soft-delete
+        String sql = "UPDATE ModelSolutions SET deleted_at = NOW() WHERE id = ?";
         try (Connection conn = Database.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, solutionId);
@@ -162,7 +163,7 @@ public class ModelSolutionDAO {
      * Ưu tiên: actual_verdict = 'AC' trước, sau đó expected_verdict = 'AC'.
      */
     public ModelSolution getACSolutionByProblemId(int problemId) {
-        String sql = "SELECT * FROM ModelSolutions WHERE problem_id = ? AND (actual_verdict = 'AC' OR expected_verdict = 'AC') ORDER BY CASE WHEN actual_verdict = 'AC' THEN 0 ELSE 1 END LIMIT 1";
+        String sql = "SELECT * FROM ModelSolutions WHERE problem_id = ? AND deleted_at IS NULL AND (actual_verdict = 'AC' OR expected_verdict = 'AC') ORDER BY CASE WHEN actual_verdict = 'AC' THEN 0 ELSE 1 END LIMIT 1";
         try (Connection conn = Database.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, problemId);

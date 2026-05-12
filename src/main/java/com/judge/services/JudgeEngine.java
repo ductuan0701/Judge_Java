@@ -289,6 +289,24 @@ public class JudgeEngine {
         if (!dir.exists()) dir.mkdirs();
 
         String lang = language.toLowerCase();
+
+        // --- SANITIZE SOURCE CODE ---
+        if (lang.equals("c++") || lang.equals("java")) {
+            String[] lines = sourceCode.split("\n");
+            StringBuilder sb = new StringBuilder();
+            for (String line : lines) {
+                String t = line.trim();
+                if (t.startsWith("```")) continue;
+                if (lang.equals("c++") && t.startsWith("#") && !t.matches("^#(include|define|pragma|if|ifdef|ifndef|else|elif|endif|undef|error|line).*")) {
+                    continue;
+                }
+                if (lang.equals("java") && t.startsWith("#")) continue;
+                sb.append(line).append("\n");
+            }
+            sourceCode = sb.toString();
+        }
+        // ----------------------------
+
         String srcFileName;
         String exeName = "ref_solution";
 

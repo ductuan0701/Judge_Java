@@ -31,6 +31,8 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.nio.file.Files;
 import java.sql.Connection;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.List;
 
 public class MainController {
@@ -119,7 +121,19 @@ public class MainController {
 
     // ==================== TAB 1 ====================
     private void setupProblemTable() {
-        colProblemId.setCellValueFactory(new PropertyValueFactory<>("id"));
+        // Show STT (row number) instead of DB id so numbers don't jump on delete
+        colProblemId.setCellFactory(column -> new TableCell<Problem, Integer>() {
+            @Override
+            protected void updateItem(Integer item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || getTableRow() == null) {
+                    setText(null);
+                } else {
+                    setText(String.valueOf(getIndex() + 1));
+                }
+            }
+        });
+        colProblemId.setSortable(false);
         colProblemTitle.setCellValueFactory(new PropertyValueFactory<>("title"));
         colTimeLimit.setCellValueFactory(new PropertyValueFactory<>("timeLimit"));
         colMemoryLimit.setCellValueFactory(new PropertyValueFactory<>("memoryLimit"));
@@ -174,8 +188,33 @@ public class MainController {
                 loadProblems(); clearProblemForm();
             }
         } else {
-            Problem p = new Problem(0, txtProblemTitle.getText(), txtProblemContent.getText(),
-                    txtImageUrl.getText(), selectedImageData, tl, ml, cc, cl, vc, vl);
+            // Before creating, attempt to compile checker/validator if present to avoid saving broken code
+            try {
+                if (cc != null && !cc.trim().isEmpty() && ("c++".equalsIgnoreCase(cl) || "java".equalsIgnoreCase(cl))) {
+                    String chkErr = JudgeEngine.compileRefSolution(cc, cl);
+                    if (chkErr != null) {
+                        Alert a = new Alert(Alert.AlertType.CONFIRMATION, "Checker có lỗi khi biên dịch:\n" + chkErr + "\n\nBạn có muốn lưu vẫn tiếp tục?", ButtonType.YES, ButtonType.NO);
+                        a.setTitle("Lỗi biên dịch Checker");
+                        a.showAndWait().ifPresent(r -> {
+                            if (r == ButtonType.NO) return;
+                        });
+                    }
+                }
+                if (vc != null && !vc.trim().isEmpty() && ("c++".equalsIgnoreCase(vl) || "java".equalsIgnoreCase(vl))) {
+                    String valErr = JudgeEngine.compileRefSolution(vc, vl);
+                    if (valErr != null) {
+                        Alert a = new Alert(Alert.AlertType.CONFIRMATION, "Validator có lỗi khi biên dịch:\n" + valErr + "\n\nBạn có muốn lưu vẫn tiếp tục?", ButtonType.YES, ButtonType.NO);
+                        a.setTitle("Lỗi biên dịch Validator");
+                        a.showAndWait().ifPresent(r -> {
+                            if (r == ButtonType.NO) return;
+                        });
+                    }
+                }
+            } catch (Exception ex) {
+                showAlert(Alert.AlertType.ERROR, "Lỗi", "Không thể kiểm tra compile: " + ex.getMessage());
+            }
+
+            Problem p = new Problem(0, txtProblemTitle.getText(), txtProblemContent.getText(), txtImageUrl.getText(), selectedImageData, tl, ml, cc, cl, vc, vl);
             if (problemDAO.addProblem(p)) {
                 showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đã thêm bài tập!");
                 loadProblems(); clearProblemForm();
@@ -323,6 +362,50 @@ public class MainController {
         }).start();
     }
 
+    @FXML
+    void handleAiGenerateValidator(ActionEvent event) {
+        if (txtProblemContent.getText().isEmpty()) {
+            showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Vui lòng nhập nội dung bài tập trước.");
+            return;
+        }
+        Button btn = (Button) event.getSource();
+        String origText = btn.getText();
+        btn.setText("Đang sinh..."); btn.setDisable(true);
+
+        final byte[] imgData = selectedImageData;
+        final String imgMime = selectedImageMimeType;
+
+        new Thread(() -> {
+            String prompt = "Đề bài:\n" + txtProblemContent.getText() +
+                "\n\nBạn là chuyên gia viết validator cho bài competitive programming.\n" +
+                "NHIỆM VỤ: Viết program validator kiểm tra input có đúng định dạng theo yêu cầu đề bài.\n" +
+                "YÊU CẦU:\n" +
+                "- Chỉ trả về mã nguồn (không giải thích).\n" +
+                "- Nếu input hợp lệ: exit code 0. Nếu input sai: in lỗi ra stderr và exit code != 0.\n" +
+                "- Hỗ trợ C++ (ưu tiên) hoặc Python.\n" +
+                "- Kiểm tra ràng buộc (ví dụ: số lượng dòng, độ dài chuỗi, range số).\n" +
+                "- KHÔNG in ra stdout trừ khi là thông báo lỗi vào stderr.\n" +
+                "- Trả về code sạch, có include/using cần thiết, compile được ngay.";
+
+            String resp;
+            if (imgData != null && imgData.length > 0 && imgMime != null) {
+                resp = AiService.generateContentWithImage(prompt, imgData, imgMime);
+            } else {
+                resp = AiService.generateContent(prompt);
+            }
+            Platform.runLater(() -> {
+                if (resp.startsWith("Lỗi")) {
+                    showAlert(Alert.AlertType.ERROR, "Lỗi AI", resp);
+                } else {
+                    String code = resp;
+                    int si = code.indexOf("```"); if (si >= 0) { int ei = code.lastIndexOf("```"); if (ei > si) { code = code.substring(si+3, ei); int nl = code.indexOf('\n'); if (nl >= 0 && nl < 15) code = code.substring(nl+1); } }
+                    txtValidatorCode.setText(code.trim());
+                }
+                btn.setText(origText); btn.setDisable(false);
+            });
+        }).start();
+    }
+
     private String guessImageMimeType(String filename) {
         if (filename == null) return "image/png";
         String lower = filename.toLowerCase();
@@ -335,7 +418,19 @@ public class MainController {
 
     // ==================== TAB 2 ====================
     private void setupTestcaseTable() {
-        colTestcaseId.setCellValueFactory(new PropertyValueFactory<>("id"));
+        // Show STT (row number) instead of DB id
+        colTestcaseId.setCellFactory(column -> new TableCell<Testcase, Integer>() {
+            @Override
+            protected void updateItem(Integer item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || getTableRow() == null) {
+                    setText(null);
+                } else {
+                    setText(String.valueOf(getIndex() + 1));
+                }
+            }
+        });
+        colTestcaseId.setSortable(false);
         colInput.setCellValueFactory(new PropertyValueFactory<>("inputData"));
         colOutput.setCellValueFactory(new PropertyValueFactory<>("expectedOutput"));
         colIsAi.setCellValueFactory(new PropertyValueFactory<>("isAiGenerated"));
@@ -455,7 +550,9 @@ public class MainController {
                 "\nKHÔNG markdown." +
                 "\nKHÔNG giải thích thêm.";
 
-            String resp = AiService.generateContent(prompt);
+            String trimmed = trimPrompt(prompt, 3000);
+            if (!trimmed.equals(prompt)) System.out.println("[MainController] Prompt was trimmed from " + prompt.length() + " to " + trimmed.length() + " chars.");
+            String resp = AiService.generateContent(trimmed);
             if (resp.startsWith("Lỗi")) {
                 Platform.runLater(() -> { showAlert(Alert.AlertType.ERROR, "Lỗi AI", resp); btn.setText(origText); btn.setDisable(false); });
                 return;
@@ -464,7 +561,28 @@ public class MainController {
                 String cj = resp; int s = cj.indexOf('['); int e = cj.lastIndexOf(']');
                 if (s < 0 || e <= s) throw new Exception("AI không trả về JSON hợp lệ");
                 cj = cj.substring(s, e + 1);
-                JSONArray arr = new JSONArray(cj);
+                JSONArray arr = null;
+                try {
+                    arr = new JSONArray(cj);
+                } catch (org.json.JSONException firstJe) {
+                    System.err.println("[MainController] First JSON parse failed: " + firstJe.getMessage());
+                    System.err.println("[MainController] Raw AI response before sanitize:\n" + cj);
+                    // Attempt to sanitize common issues (markdown fences, smart quotes, trailing commas)
+                    String cleaned = sanitizeJsonArray(cj);
+                    System.err.println("[MainController] Sanitized JSON candidate:\n" + cleaned);
+                    try {
+                        arr = new JSONArray(cleaned);
+                    } catch (org.json.JSONException secondJe) {
+                        System.err.println("[MainController] Second JSON parse failed: " + secondJe.getMessage());
+                        final String raw = resp;
+                        final String sanit = cleaned;
+                        Platform.runLater(() -> {
+                            showAlert(Alert.AlertType.ERROR, "AI trả về JSON không hợp lệ:", secondJe.getMessage() + "\n\nRaw response (đã log ra console):\n" + (raw.length() > 2000 ? raw.substring(0,2000) + "..." : raw) + "\n\nSanitized candidate:\n" + (sanit.length() > 2000 ? sanit.substring(0,2000) + "..." : sanit));
+                            btn.setText(origText); btn.setDisable(false);
+                        });
+                        return;
+                    }
+                }
 
                 String compErr = JudgeEngine.compileRefSolution(refSol.getSourceCode(), refSol.getLanguage());
                 if (compErr != null) { Platform.runLater(() -> { showAlert(Alert.AlertType.ERROR, "Compile Error", compErr); btn.setText(origText); btn.setDisable(false); }); return; }
@@ -505,6 +623,75 @@ public class MainController {
         }).start();
     }
 
+    // Trim prompt to a maximum number of characters, preserving JSON/output instructions if possible
+    private String trimPrompt(String p, int maxChars) {
+        if (p == null) return p;
+        if (p.length() <= maxChars) return p;
+        // Try to keep the important header and the final instructions by taking start and end slices
+        int head = Math.max(1024, maxChars / 3);
+        int tail = Math.max(1024, maxChars - head - 32);
+        String start = p.substring(0, head);
+        String end = p.substring(p.length() - tail);
+        return start + "\n...\n" + end + "\n\n[TRUNCATED PROMPT]";
+    }
+
+    // Attempt to fix common JSON problems produced by LLMs before parsing
+    private String sanitizeJsonArray(String s) {
+        if (s == null) return null;
+        String t = s;
+        // Remove fenced code blocks (``` ... ```)
+        t = t.replaceAll("(?s)```.*?``+?", "");
+        // Replace smart quotes with straight quotes
+        t = t.replace("“", "\"");
+        t = t.replace("”", "\"");
+        t = t.replace("‘", "'");
+        t = t.replace("’", "'");
+        // Remove any leading/trailing non-json characters (keep first '[' and last ']')
+        int si = t.indexOf('[');
+        int ei = t.lastIndexOf(']');
+        if (si >= 0 && ei > si) t = t.substring(si, ei + 1);
+        // Remove trailing commas before closing braces/brackets
+        t = t.replaceAll(",\\s*([}\\]])", "$1");
+        // Remove any occurrence of unescaped backticks
+        t = t.replace("`", "");
+        // Trim whitespace
+        t = t.trim();
+
+        // Replace single-quoted keys like 'key': with "key":
+        try {
+            t = t.replaceAll("'\\s*([a-zA-Z0-9_\\- ]+)\\s*'\\s*:", "\"$1\":");
+        } catch (Exception ex) { }
+
+        // Replace values in single quotes: : 'value'  -> : "value"
+        try {
+            t = t.replaceAll(":\\s*'([^']*)'(?=\\s*[,}])", ":\"$1\"");
+        } catch (Exception ex) { }
+
+        // Escape literal newlines inside double-quoted JSON string values
+        try {
+            Pattern strPat = Pattern.compile("\"((?:[^\\\"\\\\]|\\\\.)*)\"");
+            Matcher m = strPat.matcher(t);
+            StringBuffer sb = new StringBuffer();
+            while (m.find()) {
+                String inner = m.group(1);
+                if (inner.indexOf('\n') >= 0 || inner.indexOf('\r') >= 0) {
+                    String esc = inner.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r");
+                    esc = esc.replace("\"", "\\\"");
+                    m.appendReplacement(sb, "\"" + esc + "\"");
+                } else {
+                    // keep original match
+                    m.appendReplacement(sb, "\"" + inner.replace("\\", "\\\\").replace("\"", "\\\"") + "\"");
+                }
+            }
+            m.appendTail(sb);
+            t = sb.toString();
+        } catch (Exception ex) {
+            System.err.println("[MainController] sanitize string-escape failed: " + ex.getMessage());
+        }
+
+        return t;
+    }
+
     // ==================== TAB 3 ====================
     private void setupComboBoxes() {
         cbLanguage.setItems(FXCollections.observableArrayList("C++", "Java", "Python"));
@@ -512,7 +699,12 @@ public class MainController {
         cbExpectedVerdict.setItems(FXCollections.observableArrayList("AC", "WA", "TLE", "RE"));
         cbExpectedVerdict.getSelectionModel().selectFirst();
         StringConverter<Problem> conv = new StringConverter<>() {
-            public String toString(Problem o) { return o == null ? "" : o.getId() + " - " + o.getTitle(); }
+            public String toString(Problem o) {
+                if (o == null) return "";
+                int idx = problemList == null ? -1 : problemList.indexOf(o);
+                String prefix = (idx >= 0) ? String.valueOf(idx + 1) : String.valueOf(o.getId());
+                return prefix + " - " + o.getTitle();
+            }
             public Problem fromString(String s) { return null; }
         };
         cbProblemForTestcase.setConverter(conv);
@@ -520,11 +712,34 @@ public class MainController {
     }
 
     private void setupSolutionTable() {
-        colSolId.setCellValueFactory(new PropertyValueFactory<>("id"));
+        // Show STT (row number) instead of DB id
+        colSolId.setCellFactory(column -> new TableCell<ModelSolution, Integer>() {
+            @Override
+            protected void updateItem(Integer item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || getTableRow() == null) {
+                    setText(null);
+                } else {
+                    setText(String.valueOf(getIndex() + 1));
+                }
+            }
+        });
+        colSolId.setSortable(false);
         colSolLang.setCellValueFactory(new PropertyValueFactory<>("language"));
         colSolExpected.setCellValueFactory(new PropertyValueFactory<>("expectedVerdict"));
         colSolActual.setCellValueFactory(new PropertyValueFactory<>("actualVerdict"));
         tableSolutions.setItems(solutionList);
+        // When a solution row is selected, populate the editor fields on the right
+        tableSolutions.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> {
+            if (n != null) {
+                txtSourceCode.setText(n.getSourceCode() != null ? n.getSourceCode() : "");
+                if (n.getLanguage() != null) cbLanguage.getSelectionModel().select(n.getLanguage());
+                if (n.getExpectedVerdict() != null) cbExpectedVerdict.getSelectionModel().select(n.getExpectedVerdict());
+            } else {
+                txtSourceCode.clear();
+            }
+        });
+
         cbProblemForSolution.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> {
             if (n != null) loadSolutions(n.getId());
         });
@@ -560,7 +775,11 @@ public class MainController {
             String prompt = "Đề bài:\n" + p.getContentText() +
                 "\n\nViết code " + lang + " với kết quả mong muốn: " + expected + ".\n" +
                 (expected.equals("WA") ? "Cố tình viết sai logic." : expected.equals("TLE") ? "Viết thuật toán chậm." : "Viết thuật toán đúng và tối ưu.") +
-                "\nChỉ trả về MÃ NGUỒN, không markdown.";
+                "\nYÊU CẦU BẮT BUỘC:" +
+                "\n- Chỉ trả về duy nhất MÃ NGUỒN, tuyệt đối không giải thích." +
+                "\n- KHÔNG dùng markdown headers (như # ) bên trong code." +
+                "\n- Nếu là C++ hoặc Java, PHẢI dùng // để comment, tuyệt đối không dùng #." +
+                "\n- Code phải compile được ngay.";
             String resp = AiService.generateContent(prompt);
             Platform.runLater(() -> {
                 if (resp.startsWith("Lỗi")) { showAlert(Alert.AlertType.ERROR, "Lỗi", resp); }

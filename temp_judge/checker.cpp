@@ -1,32 +1,45 @@
-import sys
+#include <iostream>
+#include <fstream>
+#include <string>
 
-try:
-    with open(sys.argv[1], "r") as f_in, open(sys.argv[2], "r") as f_user, open(sys.argv[3], "r") as f_exp:
-        lines = f_in.read().strip().split('\n')
-        N, M = map(int, lines[0].split())
-        grid = [list(map(int, line.split())) for line in lines[1:]]
-        
-        user_moves = list(f_user.read().strip().replace(" ", ""))
-        exp_len = int(f_exp.read().strip())
-        
-        if len(user_moves) != exp_len:
-            sys.exit(1) # WA: Đường đi không phải ngắn nhất
-            
-        x, y = 0, 0
-        for m in user_moves:
-            if m == 'R': y += 1
-            elif m == 'L': y -= 1
-            elif m == 'D': x += 1
-            elif m == 'U': x -= 1
-            else: sys.exit(1) # WA: In ra kí tự lạ
-            
-            # Check ra ngoài lưới hoặc đâm vào tường
-            if x < 0 or x >= N or y < 0 or y >= M: sys.exit(1)
-            if grid[x][y] == 1: sys.exit(1) 
-            
-        if x == N - 1 and y == M - 1:
-            sys.exit(0) # AC: Đi đến đích an toàn
-        else:
-            sys.exit(1) # WA: Đi hết các bước mà chưa tới đích
-except Exception as e:
-    sys.exit(1)
+using namespace std;
+
+int main(int argc, char* argv[]) {
+    if (argc < 4) return 1;
+
+    ifstream f_user(argv[2]);
+    ifstream f_ans(argv[3]);
+
+    if (!f_user.is_open() || !f_ans.is_open()) {
+        return 1;
+    }
+
+    string s_user, s_ans;
+    
+    // Read the first token from user output and correct answer
+    bool has_user = (f_user >> s_user);
+    bool has_ans = (f_ans >> s_ans);
+
+    if (!has_user) {
+        cout << "WA" << endl;
+        return 0;
+    }
+
+    if (has_ans && s_user == s_ans) {
+        // Optional: Check if there's any extra significant output
+        string extra;
+        if (f_user >> extra) {
+            // Depending on strictness, extra content might be WA. 
+            // In most CP systems, as long as the first answer is correct, it's AC.
+            cout << "AC" << endl;
+        } else {
+            cout << "AC" << endl;
+        }
+    } else {
+        cout << "WA" << endl;
+    }
+
+    f_user.close();
+    f_ans.close();
+    return 0;
+}

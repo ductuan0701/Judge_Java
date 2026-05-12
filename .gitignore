@@ -1,0 +1,10 @@
+# Ignore config with secrets
+/src/main/resources/config.properties
+
+# Maven target
+/target/
+
+# IDE files
+.idea/
+*.iml
+.vscode/

@@ -11,7 +11,7 @@ public class ProblemDAO {
 
     public List<Problem> getAllProblems() {
         List<Problem> problems = new ArrayList<>();
-        String sql = "SELECT * FROM Problems";
+        String sql = "SELECT * FROM Problems WHERE deleted_at IS NULL";
         try (Connection conn = Database.getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
@@ -25,7 +25,7 @@ public class ProblemDAO {
     }
 
     public Problem getProblemById(int id) {
-        String sql = "SELECT * FROM Problems WHERE id = ?";
+        String sql = "SELECT * FROM Problems WHERE id = ? AND deleted_at IS NULL";
         try (Connection conn = Database.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, id);
@@ -61,7 +61,7 @@ public class ProblemDAO {
     }
 
     public boolean updateProblem(Problem problem) {
-        String sql = "UPDATE Problems SET title=?, content_text=?, image_url=?, image_data=?, time_limit=?, memory_limit=?, checker_code=?, checker_language=?, validator_code=?, validator_language=? WHERE id=?";
+        String sql = "UPDATE Problems SET title=?, content_text=?, image_url=?, image_data=?, time_limit=?, memory_limit=?, checker_code=?, checker_language=?, validator_code=?, validator_language=? WHERE id=? AND deleted_at IS NULL";
         try (Connection conn = Database.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             setProblemParameters(pstmt, problem);
@@ -74,7 +74,8 @@ public class ProblemDAO {
     }
 
     public boolean deleteProblem(int id) {
-        String sql = "DELETE FROM Problems WHERE id=?";
+        // Soft-delete: set deleted_at timestamp
+        String sql = "UPDATE Problems SET deleted_at = NOW() WHERE id = ?";
         try (Connection conn = Database.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, id);
