@@ -45,7 +45,14 @@ public class JudgeEngine {
         } else if (lang.equals("python")) {
             srcFileName = "solution.py";
         } else if (lang.equals("java")) {
-            srcFileName = "Main.java";
+            // If the Java source declares a public class, use that as filename
+            String src = solution.getSourceCode();
+            String className = "Main";
+            try {
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("public\\s+class\\s+(\\w+)").matcher(src);
+                if (m.find()) className = m.group(1);
+            } catch (Exception e) { }
+            srcFileName = className + ".java";
         }
 
         File srcFile = new File(dir, srcFileName);
@@ -171,7 +178,9 @@ public class JudgeEngine {
             } else if (lang.equals("python")) {
                 pb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "python:3.9-slim", "python3", srcFileName);
             } else if (lang.equals("java")) {
-                pb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "openjdk:17-slim", "java", "-cp", ".", "Main");
+                // when running in docker, try to detect class to run by scanning .class files
+                String classToRun = detectClassToRun(dir);
+                pb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "openjdk:17-slim", "java", "-cp", ".", classToRun);
             }
         } else {
             if (lang.equals("c++")) {
@@ -179,7 +188,8 @@ public class JudgeEngine {
             } else if (lang.equals("python")) {
                 pb.command("python3", srcFileName);
             } else if (lang.equals("java")) {
-                pb.command("java", "-cp", ".", "Main");
+                String classToRun = detectClassToRun(dir);
+                pb.command("java", "-cp", ".", classToRun);
             }
         }
 
@@ -315,7 +325,13 @@ public class JudgeEngine {
         } else if (lang.equals("python")) {
             srcFileName = "ref_solution.py";
         } else if (lang.equals("java")) {
-            srcFileName = "RefMain.java";
+            // detect public class name in reference source
+            String className = "RefMain";
+            try {
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("public\\s+class\\s+(\\w+)").matcher(sourceCode);
+                if (m.find()) className = m.group(1);
+            } catch (Exception e) { }
+            srcFileName = className + ".java";
         } else {
             return "Ngôn ngữ không được hỗ trợ: " + language;
         }
@@ -346,7 +362,7 @@ public class JudgeEngine {
     public static String executeRefSolution(String language, String inputData, int timeLimit) {
         File dir = new File(TEMP_DIR + File.separator + "ref_run");
         String lang = language.toLowerCase();
-        String srcFileName = lang.equals("c++") ? "ref_solution.cpp" : lang.equals("python") ? "ref_solution.py" : "RefMain.java";
+        String srcFileName = lang.equals("c++") ? "ref_solution.cpp" : lang.equals("python") ? "ref_solution.py" : null;
         String exeName = "ref_solution";
 
         File inFile = new File(dir, "ref_input.txt");
@@ -372,7 +388,8 @@ public class JudgeEngine {
             } else if (lang.equals("python")) {
                 pb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "python:3.9-slim", "python3", srcFileName);
             } else if (lang.equals("java")) {
-                pb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "openjdk:17-slim", "java", "-cp", ".", "RefMain");
+                String classToRun = detectClassToRun(dir);
+                pb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "openjdk:17-slim", "java", "-cp", ".", classToRun);
             }
         } else {
             if (lang.equals("c++")) {
@@ -380,7 +397,8 @@ public class JudgeEngine {
             } else if (lang.equals("python")) {
                 pb.command("python3", srcFileName);
             } else if (lang.equals("java")) {
-                pb.command("java", "-cp", ".", "RefMain");
+                String classToRun = detectClassToRun(dir);
+                pb.command("java", "-cp", ".", classToRun);
             }
         }
 
@@ -498,6 +516,25 @@ public class JudgeEngine {
         } catch (Exception e) {
             return "Lỗi hệ thống khi chạy Validator: " + e.getMessage();
         }
+    }
+
+    // Detect class name to run by looking for .class files in the directory.
+    private static String detectClassToRun(File dir) {
+        try {
+            File[] files = dir.listFiles((d, name) -> name.endsWith(".class") && !name.contains("$"));
+            if (files != null && files.length > 0) {
+                // take the first class file's base name
+                String fname = files[0].getName();
+                return fname.substring(0, fname.length() - 6);
+            }
+            // fallback: try to detect from any .java file
+            File[] jfiles = dir.listFiles((d, name) -> name.endsWith(".java"));
+            if (jfiles != null && jfiles.length > 0) {
+                String jname = jfiles[0].getName();
+                return jname.substring(0, jname.length() - 5);
+            }
+        } catch (Exception e) { }
+        return "Main";
     }
 
     /**

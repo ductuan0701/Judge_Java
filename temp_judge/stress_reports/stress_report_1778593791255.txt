@@ -1,0 +1,75 @@
+Stress Test Report
+Problem: Khoảng cách biến đổi chuỗi (id=1)
+Reference solution id: 1 | Candidate id: 10
+Requested tests: 5
+
+--- Test #1 ---
+Type: Basic Test | Purpose: Kiểm tra các thao tác cơ bản (thay thế và chèn) với các chuỗi ngắn tương tự ví dụ đề bài.
+Input:
+kitten
+sitting
+
+Reference Output:
+3
+
+Candidate Output:
+3
+
+Match
+
+--- Test #2 ---
+Type: Medium Test | Purpose: Kiểm tra sự kết hợp phức tạp của cả 3 loại thao tác: chèn, xóa và thay thế trên chuỗi có độ dài trung bình.
+Input:
+intention
+execution
+
+Reference Output:
+5
+
+Candidate Output:
+5
+
+Match
+
+--- Test #3 ---
+Type: Edge Case | Purpose: Kiểm tra trường hợp chuỗi S rỗng, đòi hỏi chỉ thực hiện phép chèn toàn bộ ký tự của T.
+Input:
+
+distance
+
+Reference Output:
+8
+
+Candidate Output:
+8
+
+Match
+
+--- Test #4 ---
+Type: Edge Case | Purpose: Kiểm tra trường hợp hai chuỗi giống hệt nhau, kết quả phải trả về 0.
+Input:
+programming_is_awesome
+programming_is_awesome
+
+Reference Output:
+0
+
+Candidate Output:
+0
+
+Match
+
+--- Test #5 ---
+Type: Complex Test | Purpose: Kiểm tra thuật toán với chuỗi dài, có nhiều ký tự trùng lặp xen kẽ với các đoạn khác biệt hoàn toàn để đo tính hiệu quả của quy hoạch động.
+Input:
+pneumonoultramicroscopicsilicovolcanoconiosis
+ultramicroscopically_volcano_coniosis
+
+Reference Output:
+14
+
+Candidate Output:
+14
+
+Match
+

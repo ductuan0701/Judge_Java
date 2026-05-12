@@ -20,7 +20,6 @@ import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.util.StringConverter;
@@ -30,10 +29,15 @@ import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.sql.Connection;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Random;
+import java.util.Set;
+import java.util.HashSet;
 
 public class MainController {
 
@@ -103,6 +107,158 @@ public class MainController {
         } else {
             btnConnectDb.setText("❌ Lỗi kết nối DB");
             btnConnectDb.setStyle("-fx-background-color: #F44336;");
+        }
+    }
+
+    // Improved offline fallback JSON generator when AI is unavailable.
+    // It attempts to analyze the problem statement to produce more relevant testcases.
+    private JSONArray fallbackGenerateJsonTests(Problem p, int count) {
+        JSONArray arr = new JSONArray();
+        Random rnd = new Random();
+        String text = p == null ? "" : (p.getContentText() == null ? "" : p.getContentText());
+
+        // Small helper class to hold parsed constraints
+        class C {
+            int maxN = 100;
+            int maxVal = 1000;
+            int maxStr = 100;
+            boolean isArray = false;
+            boolean isMatrix = false;
+            boolean isFloat = false;
+            boolean isPair = false;
+        }
+        C c = new C();
+
+        String lower = text.toLowerCase();
+        if (lower.contains("array") || lower.contains("sequence") || lower.contains("elements") || lower.contains("a[i]")) c.isArray = true;
+        if (lower.contains("matrix") || (lower.contains("rows") && lower.contains("columns")) || lower.contains("m x n")) c.isMatrix = true;
+        if (lower.contains("float") || lower.contains("double") || lower.contains("precision") || lower.contains("eps") || lower.contains("1e")) c.isFloat = true;
+        if (lower.contains("two integers") || lower.contains("two numbers") || lower.matches(".*\\b[a|b]\\b.*")) c.isPair = true;
+        // detect when problem expects two strings S and T (English + Vietnamese heuristics)
+        boolean needTwoStrings = false;
+        if (lower.contains("s and t") || lower.contains("s,t") || lower.contains("two strings") || (lower.contains("string s") && lower.contains("string t")) || lower.contains("read two strings") || (lower.contains("two lines") && lower.contains("string"))
+                || lower.contains("s và t") || lower.contains("hai chuỗi") || lower.contains("chuỗi s") || lower.contains("chuỗi t") || lower.contains("chuỗi") && lower.contains("t")) {
+            needTwoStrings = true;
+        }
+
+        // parse patterns like "1 <= n <= 10^5", "n <= 1000", "n ≤ 10^5"
+        try {
+            java.util.regex.Pattern p1 = java.util.regex.Pattern.compile("(\\d+)(\\s*(<=|≤)\\s*n\\s*(<=|≤)\\s*([0-9eE\\^\\+\\-]+))");
+            java.util.regex.Matcher m1 = p1.matcher(text);
+            if (m1.find()) {
+                String right = m1.group(5);
+                int parsed = parseNumberApprox(right);
+                c.maxN = Math.min(parsed, 1000000);
+            } else {
+                java.util.regex.Pattern p2 = java.util.regex.Pattern.compile("n\\s*(<=|<|≤)\\s*([0-9eE\\^\\+\\-]+)");
+                java.util.regex.Matcher m2 = p2.matcher(text);
+                if (m2.find()) {
+                    c.maxN = Math.min(parseNumberApprox(m2.group(2)), 1000000);
+                }
+            }
+
+            // parse value limits like "ai <= 10^9" or "values <= 1000"
+            java.util.regex.Pattern p3 = java.util.regex.Pattern.compile("(<=|≤)\\s*([0-9eE\\^\\+\\-]+)");
+            java.util.regex.Matcher m3 = p3.matcher(text);
+            if (m3.find()) {
+                int v = parseNumberApprox(m3.group(2));
+                if (v > 0) c.maxVal = Math.min(v, 1000000000);
+            }
+
+            // parse string length constraints like "length(S) <= 100" or "|s| <= 100"
+            java.util.regex.Pattern p4 = java.util.regex.Pattern.compile("(len\\(|length|\\\\|s\\\\|)\\s*[^\\)]*?(<=|≤)\\s*([0-9]+)");
+            java.util.regex.Matcher m4 = p4.matcher(text);
+            if (m4.find()) {
+                c.maxStr = Math.min(Integer.parseInt(m4.group(3)), 100000);
+            }
+        } catch (Exception ex) {
+            // ignore parsing errors; use defaults
+        }
+
+        // cap sizes for fallback generation to avoid huge inputs
+        int smallN = Math.max(1, Math.min(20, c.maxN));
+        int bigN = Math.min(c.maxN, Math.max(50, Math.min(1000, c.maxN)));
+
+        for (int i = 0; i < count; i++) {
+            JSONObject o = new JSONObject();
+            String inp = "";
+            String type = "auto-basic";
+            String purpose = "Generic fallback test";
+
+            if (c.isMatrix) {
+                int r = 1 + rnd.nextInt(Math.min(5, smallN));
+                int cols = 1 + rnd.nextInt(Math.min(5, smallN));
+                if (i == count - 1) { cols = Math.min(bigN, cols + 20); }
+                StringBuilder sb = new StringBuilder(); sb.append(r).append(' ').append(cols).append('\n');
+                for (int rr = 0; rr < r; rr++) {
+                    for (int cc = 0; cc < cols; cc++) sb.append(rnd.nextInt(Math.min(c.maxVal, 1000))).append(cc==cols-1? '\n':' ');
+                }
+                inp = sb.toString(); type = "matrix"; purpose = "Matrix small/random";
+            } else if (c.isArray) {
+                int n = 1 + rnd.nextInt(smallN);
+                if (i == count - 1) n = Math.min(bigN, Math.max(n, smallN * 5));
+                StringBuilder sb = new StringBuilder(); sb.append(n).append('\n');
+                for (int j = 0; j < n; j++) sb.append(rnd.nextInt(2 * Math.max(1, c.maxVal)) - c.maxVal).append(j==n-1? '\n':' ');
+                inp = sb.toString(); type = "array"; purpose = "Array test including edge sizes";
+            } else if (c.isFloat) {
+                int n = 1 + rnd.nextInt(Math.min(8, smallN)); StringBuilder sb = new StringBuilder(); sb.append(n).append('\n');
+                for (int j = 0; j < n; j++) sb.append(String.format("%.6f", rnd.nextDouble()*c.maxVal - c.maxVal/2.0)).append(j==n-1? '\n' : ' ');
+                inp = sb.toString(); type = "float"; purpose = "Floating point values to test precision";
+            } else if (c.isPair) {
+                int a = rnd.nextInt(Math.min(1000, c.maxVal)) - c.maxVal/2; int b = rnd.nextInt(Math.min(1000, c.maxVal)) - c.maxVal/2;
+                inp = a + " " + b + "\n"; type = "pair"; purpose = "Pair of ints";
+            } else if (c.maxStr < Integer.MAX_VALUE && (lower.contains("string") || lower.contains("chuỗi") || lower.contains("chuoi") || lower.contains("xâu"))) {
+                int len = Math.min(Math.max(1, c.maxStr), Math.min(2000, Math.max(1, 1 + rnd.nextInt(Math.min(50, c.maxStr)))));
+                // if problem expects two strings, generate two lines (S and T)
+                if (needTwoStrings) {
+                    int len2 = Math.max(1, Math.min(len, Math.max(1, len - rnd.nextInt(Math.min(10, len)))));
+                    StringBuilder sb = new StringBuilder();
+                    for (int j = 0; j < len; j++) sb.append((char)('a' + rnd.nextInt(26)));
+                    sb.append('\n');
+                    for (int j = 0; j < len2; j++) sb.append((char)('a' + rnd.nextInt(26)));
+                    sb.append('\n'); inp = sb.toString(); type = "string_pair"; purpose = "Random S and T";
+                } else {
+                    StringBuilder sb = new StringBuilder(); sb.append(len).append('\n');
+                    for (int j = 0; j < len; j++) sb.append((char)('a' + rnd.nextInt(26)));
+                    sb.append('\n'); inp = sb.toString(); type = "string"; purpose = "Random string";
+                }
+            } else {
+                // fallback small integer or single-n
+                int pick = rnd.nextInt(3);
+                if (pick == 0) { inp = (1 + rnd.nextInt(smallN)) + "\n"; type = "single-int"; purpose = "Single integer"; }
+                else { int n = 1 + rnd.nextInt(Math.min(8, smallN)); StringBuilder sb = new StringBuilder(); sb.append(n).append('\n'); for (int j=0;j<n;j++) sb.append(rnd.nextInt(Math.min(1000,c.maxVal))).append(j==n-1? '\n':' '); inp = sb.toString(); type = "array"; purpose = "Small array"; }
+            }
+
+            if (!inp.endsWith("\n")) inp += "\n";
+            o.put("input", inp);
+            o.put("type", type);
+            o.put("purpose", purpose);
+            o.put("auto_fallback", true);
+            arr.put(o);
+        }
+
+        return arr;
+    }
+
+    // Approximate parsing of numbers like "1000", "10^5", "1e6"
+    private static int parseNumberApprox(String s) {
+        if (s == null) return 100;
+        s = s.replaceAll("\\s+", "");
+        try {
+            if (s.contains("^")) {
+                String[] parts = s.split("\\^");
+                long base = Long.parseLong(parts[0]);
+                long exp = Long.parseLong(parts[1]);
+                double v = Math.pow(base, exp);
+                if (v > Integer.MAX_VALUE) return Integer.MAX_VALUE;
+                return (int)v;
+            }
+            if (s.toLowerCase().contains("e")) {
+                return (int)Double.parseDouble(s);
+            }
+            return Integer.parseInt(s.replaceAll("[^0-9]", ""));
+        } catch (Exception ex) {
+            return 100;
         }
     }
 
@@ -195,9 +351,8 @@ public class MainController {
                     if (chkErr != null) {
                         Alert a = new Alert(Alert.AlertType.CONFIRMATION, "Checker có lỗi khi biên dịch:\n" + chkErr + "\n\nBạn có muốn lưu vẫn tiếp tục?", ButtonType.YES, ButtonType.NO);
                         a.setTitle("Lỗi biên dịch Checker");
-                        a.showAndWait().ifPresent(r -> {
-                            if (r == ButtonType.NO) return;
-                        });
+                        java.util.Optional<ButtonType> och = a.showAndWait();
+                        if (och.isPresent() && och.get() == ButtonType.NO) return;
                     }
                 }
                 if (vc != null && !vc.trim().isEmpty() && ("c++".equalsIgnoreCase(vl) || "java".equalsIgnoreCase(vl))) {
@@ -205,9 +360,8 @@ public class MainController {
                     if (valErr != null) {
                         Alert a = new Alert(Alert.AlertType.CONFIRMATION, "Validator có lỗi khi biên dịch:\n" + valErr + "\n\nBạn có muốn lưu vẫn tiếp tục?", ButtonType.YES, ButtonType.NO);
                         a.setTitle("Lỗi biên dịch Validator");
-                        a.showAndWait().ifPresent(r -> {
-                            if (r == ButtonType.NO) return;
-                        });
+                        java.util.Optional<ButtonType> ovr = a.showAndWait();
+                        if (ovr.isPresent() && ovr.get() == ButtonType.NO) return;
                     }
                 }
             } catch (Exception ex) {
@@ -230,12 +384,13 @@ public class MainController {
             return;
         }
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, "Xóa bài \"" + selected.getTitle() + "\"? (Toàn bộ testcase và solution liên quan cũng sẽ bị xóa)", ButtonType.YES, ButtonType.NO);
-        confirm.showAndWait().ifPresent(r -> {
-            if (r == ButtonType.YES && problemDAO.deleteProblem(selected.getId())) {
+        java.util.Optional<ButtonType> cres = confirm.showAndWait();
+        if (cres.isPresent() && cres.get() == ButtonType.YES) {
+            if (problemDAO.deleteProblem(selected.getId())) {
                 showAlert(Alert.AlertType.INFORMATION, "Đã xóa", "Xóa thành công!");
                 loadProblems(); clearProblemForm();
             }
-        });
+        }
     }
 
     private void clearProblemForm() {
@@ -492,70 +647,49 @@ public class MainController {
                 "\n\nBạn là chuyên gia thiết kế testcase cho các kỳ thi ICPC/IOI." +
 
                 "\n\nNHIỆM VỤ:" +
-                "\nPhân tích bài toán và sinh bộ testcase chất lượng cao để phát hiện lời giải sai, TLE, overflow và lỗi logic." +
+                "\nPhân tích đề và sinh một bộ testcase chất lượng cao để phát hiện WA/TLE/RE/overflow và lỗi logic." +
 
-                "\n\nQUY TRÌNH BẮT BUỘC:" +
-                "\n1. Phân tích input/output format." +
-                "\n2. Phân tích constraints." +
-                "\n3. Suy luận các thuật toán có thể được sử dụng." +
-                "\n4. Dự đoán các lỗi phổ biến mà thí sinh dễ mắc." +
-                "\n5. Thiết kế testcase để phá các lỗi đó." +
+                "\n\nYÊU CẦU CHÍNH (BẮT BUỘC):" +
+                "\n- Trả về DUY NHẤT một JSON array (không markdown, không văn bản mô tả)." +
+                "\n- Mỗi phần tử là một object có các trường: \"input\" (string), \"type\" (edge/random/stress/adversarial), \"purpose\" (mục tiêu của test)." +
+                "\n- Phải trả về TỐI THIỂU 50 testcase (nếu yêu cầu sinh ít hơn, vẫn sinh 50)." +
+                "\n- Mỗi \"input\" phải là nội dung stdin cho một testcase, đúng định dạng đề (dòng, khoảng trắng), và kết thúc bằng ký tự newline (\n)." +
+                "\n- Không trả về trường \"expected\"; đầu ra sẽ do reference solution tạo." +
 
-                "\n\nBẮT BUỘC BAO PHỦ CÁC NHÓM TEST SAU:" +
+                "\n\nRÀNG BUỘC VÀ TÍNH HỢP LỆ (RẤT QUAN TRỌNG):" +
+                "\n- Nếu đề có ràng buộc (ví dụ 1 <= n <= 10^5 hoặc ai ∈ [-10^9,10^9]), PHẢI tuân thủ tuyệt đối: không sinh giá trị ngoài khoảng đó." +
+                "\n- Nếu ràng buộc quá lớn để chạy trong môi trường test (vd n = 200000), vẫn bao gồm ít nhất một case lớn nhưng có kích thước thực thi hợp lý (ví dụ n khoảng 1000) để mô phỏng stress mà không gây crash môi trường; tuy nhiên ghi chú loại 'stress' trong \"type\"." +
+                "\n- Không tạo dòng/space thừa, không thêm mô tả, không in chỉ dẫn trong input." +
+                "\n- Nếu đề yêu cầu 2 chuỗi (S và T) hoặc nhiều dòng input, đảm bảo định dạng đúng (ví dụ hai dòng cho S và T)." +
+                "\n- Tránh các giá trị mà validator hợp lệ sẽ từ chối; nếu không chắc, tạo giá trị an toàn trong phạm vi." +
 
-                "\n- Basic tests: testcase nhỏ để kiểm tra logic cơ bản." +
+                "\n\nPHÂN BỔ TEST (PHẢI CÓ ÍT NHẤT):" +
+                "\n- Edge: nhỏ nhất, lớn nhất (ít nhất 2 case), giới hạn biên, tất cả phần tử giống nhau, sorted, reverse-sorted." +
+                "\n- Random/typical: nhiều case ngẫu nhiên với kích thước nhỏ và trung bình." +
+                "\n- Adversarial: thiết kế để phá greedy/binary-search/overflow/precision/recursion/hash." +
+                "\n- Stress-ish: một vài case lớn (nhưng không vượt quá khả năng chạy, dùng n ~ 500..2000 tùy constraint)." +
 
-                "\n- Edge cases:" +
-                "\n  + n = 0" +
-                "\n  + n = 1" +
-                "\n  + min/max constraint" +
-                "\n  + dữ liệu trùng lặp" +
-                "\n  + dữ liệu đã sort / reverse sort" +
-                "\n  + toàn số âm / toàn số dương" +
+                "\n\nĐỊNH DẠNG TRẢ VỀ JSON (BẮT BUỘC):" +
+                "\n- Trả về CHÍNH XÁC một JSON array, ví dụ:" +
+                "\n  [ {\"input\": \"...\", \"type\": \"edge\", \"purpose\": \"...\"}, ... ]" +
+                "\n- Dùng ký tự quote thẳng (\"), không dùng dấu ngoặc kiểu smart quotes; không có trailing commas." +
+                "\n- Không thêm text, chú thích, hoặc code fences ngoài JSON." +
 
-                "\n- Random tests:" +
-                "\n  + sinh dữ liệu ngẫu nhiên đa dạng." +
+                "\n\nLƯU Ý KỸ THUẬT:" +
+                "\n- Nếu có thể, phân bố các testcase để bao phủ cả small/medium/large và các dạng adversarial nêu trên." +
+                "\n- Nếu detect được constraints trong phần nội dung, tuân thủ chính xác các bounds đó." +
+                "\n- Mỗi \"input\" phải mô tả chính xác stdin (dùng \n để xuống dòng)." +
 
-                "\n- Stress tests:" +
-                "\n  + input gần full constraint." +
-                "\n  + designed để ép TLE với solution O(n^2)." +
+                "\n\nCHỈ TRẢ VỀ JSON ARRAY (KHÔNG MARKDOWN, KHÔNG GIẢI THÍCH).";
 
-                "\n- Adversarial tests:" +
-                "\n  + phá greedy sai." +
-                "\n  + phá binary search sai." +
-                "\n  + phá overflow int." +
-                "\n  + phá precision floating point." +
-                "\n  + phá recursion depth." +
-                "\n  + phá hash/map assumptions." +
-
-                "\n\nYÊU CẦU QUAN TRỌNG:" +
-                "\n- KHÔNG random vô nghĩa." +
-                "\n- Mỗi testcase phải có mục tiêu rõ ràng." +
-                "\n- Input phải TUYỆT ĐỐI đúng format competitive programming." +
-                "\n- KHÔNG thêm text giải thích vào input/output." +
-
-                "\n\nTRẢ VỀ JSON ARRAY:" +
-                "\n[" +
-                "\n {" +
-                "\n   \"type\": \"edge/stress/adversarial/...\", " +
-                "\n   \"purpose\": \"mục đích phá lỗi gì\", " +
-                "\n   \"input\": \"...\"" +
-                "\n }" +
-                "\n]" +
-
-                "\n\nKHÔNG sinh output." +
-                "\nOutput sẽ được tạo bằng reference solution." +
-
-                "\n\nCHỈ trả JSON." +
-                "\nKHÔNG markdown." +
-                "\nKHÔNG giải thích thêm.";
-
+            final int MIN_TESTS = 50;
             String trimmed = trimPrompt(prompt, 3000);
             if (!trimmed.equals(prompt)) System.out.println("[MainController] Prompt was trimmed from " + prompt.length() + " to " + trimmed.length() + " chars.");
             String resp = AiService.generateContent(trimmed);
             if (resp.startsWith("Lỗi")) {
-                Platform.runLater(() -> { showAlert(Alert.AlertType.ERROR, "Lỗi AI", resp); btn.setText(origText); btn.setDisable(false); });
-                return;
+                // AI failed (no key / quota / network). Notify user and use offline fallback generator for testcases.
+                Platform.runLater(() -> showAlert(Alert.AlertType.WARNING, "AI Fallback", "AI không khả dụng; đang dùng bộ sinh offline để tiếp tục."));
+                resp = fallbackGenerateJsonTests(p, MIN_TESTS).toString();
             }
             try {
                 String cj = resp; int s = cj.indexOf('['); int e = cj.lastIndexOf(']');
@@ -584,6 +718,19 @@ public class MainController {
                     }
                 }
 
+                // If AI returned fewer than MIN_TESTS, generate additional tests via offline fallback and append
+                try {
+                    int current = (arr == null) ? 0 : arr.length();
+                    if (current < MIN_TESTS) {
+                        JSONArray extra = fallbackGenerateJsonTests(p, MIN_TESTS - current);
+                        if (extra != null) {
+                            for (int xi = 0; xi < extra.length(); xi++) arr.put(extra.getJSONObject(xi));
+                        }
+                    }
+                } catch (Exception exx) {
+                    System.err.println("[MainController] Failed to append fallback tests: " + exx.getMessage());
+                }
+
                 String compErr = JudgeEngine.compileRefSolution(refSol.getSourceCode(), refSol.getLanguage());
                 if (compErr != null) { Platform.runLater(() -> { showAlert(Alert.AlertType.ERROR, "Compile Error", compErr); btn.setText(origText); btn.setDisable(false); }); return; }
 
@@ -591,6 +738,8 @@ public class MainController {
                 for (int i = 0; i < arr.length(); i++) {
                     JSONObject testObj = arr.getJSONObject(i);
                     String inp = testObj.optString("input", "");
+                    // Clean AI-produced input: remove accidental labels like "Input:", "Output:", "Example:" and trim
+                    inp = cleanAiInput(inp);
                     String type = testObj.optString("type", "unknown");
                     String purpose = testObj.optString("purpose", "");
                     if (inp.trim().isEmpty()) continue;
@@ -691,6 +840,22 @@ public class MainController {
 
         return t;
     }
+
+        // Clean AI-produced input strings to remove accidental labels or example headers
+        private String cleanAiInput(String inp) {
+            if (inp == null) return "";
+            String t = inp.replace("\r", "");
+            // Remove lines that begin with Input:, Output:, Example: (case-insensitive)
+            t = t.replaceAll("(?mi)^\\s*(input|output|example)\\s*[:.-].*$", "");
+            // Remove fenced code blocks if any
+            t = t.replaceAll("(?s)```.*?```", "");
+            // Remove stray labels like "Input" or "Output" on their own line
+            t = t.replaceAll("(?mi)^\\s*(input|output)\\s*$", "");
+            // Collapse multiple blank lines to one
+            t = t.replaceAll("(?m)^[ \t]*\r?\n", "\n");
+            t = t.trim();
+            return t;
+        }
 
     // ==================== TAB 3 ====================
     private void setupComboBoxes() {
@@ -797,10 +962,12 @@ public class MainController {
     void handleRunEvaluation(ActionEvent event) {
         ModelSolution sel = tableSolutions.getSelectionModel().getSelectedItem();
         if (sel == null) { showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Chọn code trong bảng."); return; }
+        sel.setSourceCode(txtSourceCode.getText());
+        sel.setLanguage(cbLanguage.getValue());
         Problem p = problemDAO.getProblemById(sel.getProblemId());
         List<Testcase> tcs = testcaseDAO.getTestcasesByProblemId(sel.getProblemId());
-        if (tcs.isEmpty()) { showAlert(Alert.AlertType.ERROR, "Lỗi", "Chưa có testcase!"); return; }
-
+        if (tcs.isEmpty()) {showAlert(Alert.AlertType.ERROR, "Lỗi", "Chưa có testcase!"); return; }
+        
         Button btn = (Button) event.getSource(); String origText = btn.getText();
         btn.setText("Đang chấm..."); btn.setDisable(true);
 
@@ -847,48 +1014,213 @@ public class MainController {
 
     @FXML
     void handleStressTest(ActionEvent event) {
-        ModelSolution cur = tableSolutions.getSelectionModel().getSelectedItem();
+        final ModelSolution cur = tableSolutions.getSelectionModel().getSelectedItem();
         if (cur == null) { showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Chọn code cần stress test."); return; }
-        Problem p = problemDAO.getProblemById(cur.getProblemId());
-        ModelSolution ref = solutionDAO.getACSolutionByProblemId(p.getId());
+        final Problem p = problemDAO.getProblemById(cur.getProblemId());
+        final ModelSolution ref = solutionDAO.getACSolutionByProblemId(p.getId());
         if (ref == null) { showAlert(Alert.AlertType.ERROR, "Lỗi", "Cần có Code Chuẩn (AC) để đối chiếu."); return; }
         if (cur.getId() == ref.getId()) { showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Đang chọn chính Code Chuẩn. Hãy chọn code khác."); return; }
 
-        Button btn = (Button) event.getSource(); String origText = btn.getText();
+        // Ask user how many random tests to generate
+        TextInputDialog tid = new TextInputDialog("5");
+        tid.setTitle("Stress Test Options");
+        tid.setHeaderText("Số lượng test muốn sinh");
+        tid.setContentText("Nhập số test:");
+        String inputCountStr = tid.showAndWait().orElse(null);
+        if (inputCountStr == null) return;
+        int inputCount = 5;
+        try { inputCount = Math.max(1, Integer.parseInt(inputCountStr.trim())); } catch (Exception ex) { inputCount = 5; }
+        final int finalInputCount = inputCount;
+
+        final Button btn = (Button) event.getSource(); final String origText = btn.getText();
         btn.setText("Stress Testing..."); btn.setDisable(true);
 
         new Thread(() -> {
             try {
                 String e1 = JudgeEngine.compileRefSolution(ref.getSourceCode(), ref.getLanguage());
-                if (e1 != null) throw new Exception("Compile ref lỗi: " + e1);
-                String e2 = JudgeEngine.compileRefSolution(cur.getSourceCode(), cur.getLanguage());
-                if (e2 != null) throw new Exception("Compile code lỗi: " + e2);
-
-                String prompt = "Sinh ngẫu nhiên 5 inputs cho bài:\n" + p.getContentText() + "\nJSON: [{\"input\": \"...\"}]. Chỉ JSON.";
-                String resp = AiService.generateContent(prompt);
-                int s = resp.indexOf('['); int e = resp.lastIndexOf(']');
-                if (s < 0 || e <= s) throw new Exception("AI không trả JSON hợp lệ.");
-                JSONArray arr = new JSONArray(resp.substring(s, e + 1));
-
-                int cnt = 0; String failIn = null, expO = null, actO = null;
-                for (int i = 0; i < arr.length(); i++) {
-                    String inp = arr.getJSONObject(i).optString("input", "") + "\n";
-                    if (inp.trim().isEmpty()) continue;
-                    if (p.getValidatorCode() != null && !p.getValidatorCode().trim().isEmpty())
-                        if (JudgeEngine.runValidator(p.getValidatorCode(), p.getValidatorLanguage(), inp) != null) continue;
-
-                    expO = JudgeEngine.executeRefSolution(ref.getLanguage(), inp, p.getTimeLimit());
-                    actO = JudgeEngine.executeRefSolution(cur.getLanguage(), inp, p.getTimeLimit());
-                    if (expO.startsWith("ERROR:")) throw new Exception("Ref lỗi: " + expO);
-                    if (actO.startsWith("ERROR:") || !expO.trim().equals(actO.trim())) { failIn = inp; break; }
-                    cnt++;
+                if (e1 != null) {
+                    final String msg = "Reference compile lỗi:\n" + e1;
+                    Platform.runLater(() -> { showAlert(Alert.AlertType.ERROR, "Compile Error (Reference)", msg); btn.setText(origText); btn.setDisable(false); });
+                    return;
                 }
-                final String fi = failIn, fe = expO, fa = actO; final int fc = cnt;
+                String e2 = JudgeEngine.compileRefSolution(cur.getSourceCode(), cur.getLanguage());
+                if (e2 != null) {
+                    final String msg = "Candidate compile lỗi:\n" + e2;
+                    Platform.runLater(() -> { showAlert(Alert.AlertType.ERROR, "Compile Error (Candidate)", msg); btn.setText(origText); btn.setDisable(false); });
+                    return;
+                }
+
+                String prompt = "Sinh ngẫu nhiên " + finalInputCount + " inputs cho bài:\n" + p.getContentText() + "\nTRẢ VỀ JSON MẢNG CẤU TRÚC: [{\"input\": \"...\", \"type\": \"...\", \"purpose\": \"...\"}] CHỈ JSON.";
+                String resp = AiService.generateContent(prompt);
+                // If AI failed, use fallback and notify
+                if (resp == null || resp.startsWith("Lỗi")) {
+                    Platform.runLater(() -> showAlert(Alert.AlertType.WARNING, "AI Fallback", "AI không khả dụng; đang dùng bộ sinh offline để tiếp tục."));
+                    JSONArray fall = fallbackGenerateJsonTests(p, finalInputCount);
+                    resp = fall.toString();
+                }
+
+                // Try to extract JSON array; sanitize if necessary
+                int s = resp.indexOf('['); int e = resp.lastIndexOf(']');
+                JSONArray arr = null;
+                if (s >= 0 && e > s) {
+                    String candidate = resp.substring(s, e + 1);
+                    try {
+                        arr = new JSONArray(candidate);
+                    } catch (org.json.JSONException je) {
+                        String cleaned = sanitizeJsonArray(candidate);
+                        try {
+                            arr = new JSONArray(cleaned);
+                        } catch (org.json.JSONException je2) {
+                            // fallback to offline generator
+                            JSONArray fall = fallbackGenerateJsonTests(p, finalInputCount);
+                            arr = fall;
+                        }
+                    }
+                } else {
+                    // fallback to offline generator
+                    JSONArray fall = fallbackGenerateJsonTests(p, finalInputCount);
+                    arr = fall;
+                }
+
+                // If AI returned fewer cases than requested, append fallback-generated to reach count
+                if (arr.length() < finalInputCount) {
+                    JSONArray extra = fallbackGenerateJsonTests(p, finalInputCount - arr.length());
+                    for (int ii = 0; ii < extra.length(); ii++) arr.put(extra.getJSONObject(ii));
+                }
+
+                // Deduplicate generated tests against existing testcases in DB and internally
+                Set<String> seen = new HashSet<>();
+                try {
+                    List<Testcase> existing = testcaseDAO.getTestcasesByProblemId(p.getId());
+                    for (Testcase t : existing) {
+                        if (t.getInputData() != null) seen.add(t.getInputData().trim());
+                    }
+                } catch (Exception ex) {
+                    // ignore DB read errors; continue with internal dedupe
+                }
+
+                JSONArray unique = new JSONArray();
+                for (int ii = 0; ii < arr.length() && unique.length() < finalInputCount; ii++) {
+                    JSONObject to = arr.getJSONObject(ii);
+                    String inp = to.optString("input", "").trim();
+                    if (inp.isEmpty()) continue;
+                    if (seen.add(inp)) unique.put(to);
+                }
+
+                // If not enough unique tests, attempt to generate more (few attempts)
+                int attempts = 0;
+                while (unique.length() < finalInputCount && attempts < 5) {
+                    JSONArray extra = fallbackGenerateJsonTests(p, finalInputCount - unique.length());
+                    for (int ii = 0; ii < extra.length() && unique.length() < finalInputCount; ii++) {
+                        JSONObject to = extra.getJSONObject(ii);
+                        String inp = to.optString("input", "").trim();
+                        if (inp.isEmpty()) continue;
+                        if (seen.add(inp)) unique.put(to);
+                    }
+                    attempts++;
+                }
+
+                arr = unique;
+
+                // Prepare report
+                String reportDir = System.getProperty("user.dir") + File.separator + "temp_judge" + File.separator + "stress_reports";
+                Files.createDirectories(Paths.get(reportDir));
+                String reportPath = reportDir + File.separator + "stress_report_" + System.currentTimeMillis() + ".txt";
+                StringBuilder reportSb = new StringBuilder();
+                reportSb.append("Stress Test Report\n");
+                reportSb.append("Problem: ").append(p.getTitle()).append(" (id=").append(p.getId()).append(")\n");
+                reportSb.append("Reference solution id: ").append(ref.getId()).append(" | Candidate id: ").append(cur.getId()).append("\n");
+                reportSb.append("Requested tests: ").append(finalInputCount).append("\n\n");
+
+                List<JSONObject> failures = new ArrayList<>();
+
+                int ran = 0;
+                for (int i = 0; i < arr.length() && ran < finalInputCount; i++) {
+                    JSONObject testObj = arr.getJSONObject(i);
+                    String inp = testObj.optString("input", "");
+                    String type = testObj.optString("type", "unknown");
+                    String purpose = testObj.optString("purpose", "");
+                    if (inp == null || inp.trim().isEmpty()) continue;
+                    if (!inp.endsWith("\n")) inp += "\n";
+                    ran++;
+
+                    reportSb.append("--- Test #").append(ran).append(" ---\n");
+                    reportSb.append("Type: ").append(type).append(" | Purpose: ").append(purpose).append("\n");
+                    reportSb.append("Input:\n").append(inp).append("\n");
+
+                    // Validate input
+                    if (p.getValidatorCode() != null && !p.getValidatorCode().trim().isEmpty()) {
+                        String valErr = JudgeEngine.runValidator(p.getValidatorCode(), p.getValidatorLanguage(), inp);
+                        if (valErr != null) {
+                            reportSb.append("Validator REJECTED: ").append(valErr).append("\n\n");
+                            continue; // skip invalid inputs
+                        }
+                    }
+
+                    String expO = JudgeEngine.executeRefSolution(ref.getLanguage(), inp, p.getTimeLimit());
+                    String actO = JudgeEngine.executeRefSolution(cur.getLanguage(), inp, p.getTimeLimit());
+                    reportSb.append("Reference Output:\n").append(expO).append("\n");
+                    reportSb.append("Candidate Output:\n").append(actO).append("\n");
+
+                    if (expO.startsWith("ERROR:")) {
+                        reportSb.append("Reference ERROR: ").append(expO).append("\n\n");
+                        // treat as failure
+                        JSONObject fail = new JSONObject();
+                        fail.put("input", inp);
+                        fail.put("exp", expO);
+                        fail.put("act", actO);
+                        fail.put("type", type);
+                        fail.put("purpose", purpose);
+                        failures.add(fail);
+                    } else if (actO.startsWith("ERROR:") || !expO.trim().equals(actO.trim())) {
+                        reportSb.append("Mismatch detected\n\n");
+                        JSONObject fail = new JSONObject();
+                        fail.put("input", inp);
+                        fail.put("exp", expO);
+                        fail.put("act", actO);
+                        fail.put("type", type);
+                        fail.put("purpose", purpose);
+                        failures.add(fail);
+                    } else {
+                        reportSb.append("Match\n\n");
+                    }
+                }
+
+                // write report
+                try { Files.writeString(Paths.get(reportPath), reportSb.toString()); } catch (Exception ex) { /* ignore */ }
+
+                final String fReport = reportPath;
+                final List<JSONObject> fFails = failures;
+                final int tested = ran;
                 Platform.runLater(() -> {
-                    if (fi != null) showAlert(Alert.AlertType.ERROR, "PHÁT HIỆN LỖI!", "Sai sau " + fc + " test.\n\nInput:\n" + fi + "\nExpected:\n" + fe + "\nActual:\n" + fa);
-                    else showAlert(Alert.AlertType.INFORMATION, "OK", "Khớp hoàn toàn qua " + arr.length() + " test!");
+                    if (!fFails.isEmpty()) {
+                        StringBuilder msg = new StringBuilder();
+                        msg.append("Phát hiện ").append(fFails.size()).append(" failing cases trên ").append(tested).append(" tests.\n");
+                        msg.append("Báo cáo đã lưu: ").append(fReport).append("\n\n");
+                        msg.append("Bạn có muốn lưu tất cả failing inputs vào Testcases (hidden + AI Generated)?");
+                        Alert a = new Alert(Alert.AlertType.CONFIRMATION, msg.toString(), ButtonType.YES, ButtonType.NO);
+                        a.setTitle("Stress Test Results");
+                        java.util.Optional<ButtonType> res = a.showAndWait();
+                        if (res.isPresent() && res.get() == ButtonType.YES) {
+                            int added = 0;
+                            for (JSONObject fn : fFails) {
+                                String inp = fn.optString("input", "");
+                                String exp = fn.optString("exp", "");
+                                String typ = fn.optString("type", "");
+                                String pur = fn.optString("purpose", "");
+                                if (!inp.endsWith("\n")) inp += "\n";
+                                Testcase tc = new Testcase(0, p.getId(), inp, exp, true, true, "[StressFail] " + typ + " - " + pur);
+                                if (testcaseDAO.addTestcase(tc)) added++;
+                            }
+                            showAlert(Alert.AlertType.INFORMATION, "Đã lưu", "Đã lưu " + added + " failing testcases.");
+                            loadTestcases(p.getId());
+                        }
+                    } else {
+                        showAlert(Alert.AlertType.INFORMATION, "OK", "Không tìm thấy failing cases trên " + tested + " tests. Báo cáo: " + fReport);
+                    }
                     btn.setText(origText); btn.setDisable(false);
                 });
+
             } catch (Exception ex) {
                 Platform.runLater(() -> { showAlert(Alert.AlertType.ERROR, "Lỗi", ex.getMessage()); btn.setText(origText); btn.setDisable(false); });
             }

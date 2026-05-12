@@ -1,52 +1,62 @@
--- 1. Bảng Problems (Đề bài)
+-- 1. Tạo bảng CHA trước (Không tham chiếu ai cả)
 CREATE TABLE IF NOT EXISTS Problems (
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    title VARCHAR(255),
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
     content_text TEXT,
-    image_url VARCHAR(500),         -- Lưu đường dẫn ảnh đề bài nếu có
-    image_data LONGBLOB,            -- Lưu ảnh đề bài dạng byte[] (binary)
-    time_limit INT,                 -- Tính bằng milliseconds
-    memory_limit INT,               -- Dung lượng RAM giới hạn (KB/MB)
-    checker_code TEXT,              -- Lưu code checker (C++ hoặc Python) nếu bài toán yêu cầu
-    checker_language VARCHAR(50),   -- Ngôn ngữ của checker
-    validator_code TEXT,            -- ICPC/IOI: Code kiểm tra input có hợp lệ không
-    validator_language VARCHAR(50)  -- Ngôn ngữ của validator
-);
+    image_url VARCHAR(500),
+    image_data LONGBLOB,
+    time_limit INT DEFAULT 1000,
+    memory_limit INT DEFAULT 256,
+    checker_code TEXT,
+    checker_language VARCHAR(50),
+    validator_code TEXT,
+    validator_language VARCHAR(50),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    deleted_at DATETIME DEFAULT NULL,
+    INDEX (deleted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 2. Bảng Testcases (Dữ liệu kiểm thử)
+-- 2. Tạo bảng CON của Problems
 CREATE TABLE IF NOT EXISTS Testcases (
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    problem_id INT,
-    input_data TEXT,
-    expected_output TEXT,
-    is_hidden BOOLEAN,
-    is_ai_generated BOOLEAN DEFAULT FALSE, -- Đánh dấu testcase này do AI sinh ra
-    ai_explanation TEXT,                   -- Lưu lại lý do AI sinh ra testcase này
-    FOREIGN KEY (problem_id) REFERENCES Problems(id) ON DELETE CASCADE
-);
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    problem_id INT NOT NULL,
+    input_data LONGTEXT,
+    expected_output LONGTEXT,
+    is_hidden BOOLEAN DEFAULT FALSE,
+    is_ai_generated BOOLEAN DEFAULT FALSE,
+    ai_explanation TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    deleted_at DATETIME DEFAULT NULL,
+    CONSTRAINT fk_testcase_problem FOREIGN KEY (problem_id) REFERENCES Problems(id) ON DELETE CASCADE,
+    INDEX (deleted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 3. Bảng ModelSolutions (Đổi tên từ Submissions cho đúng ngữ cảnh bài toán)
+-- 3. Tạo bảng CON của Problems (Bảng này phải có trước SolutionResults)
 CREATE TABLE IF NOT EXISTS ModelSolutions (
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    problem_id INT,
-    source_code TEXT,
-    language VARCHAR(50),           -- C++, Java, Python... bắt buộc phải có để build
-    expected_verdict VARCHAR(10),   -- Kết quả MONG MUỐN (AC, WA, TLE) để test độ mạnh của testcase
-    actual_verdict VARCHAR(10),     -- Kết quả THỰC TẾ sau khi chạy qua bộ testcases
-    is_ai_generated BOOLEAN DEFAULT FALSE, -- Đánh dấu code này do AI sinh ra
-    execution_time INT,             
-    FOREIGN KEY (problem_id) REFERENCES Problems(id) ON DELETE CASCADE
-);
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    problem_id INT NOT NULL,
+    source_code LONGTEXT NOT NULL,
+    language VARCHAR(50) NOT NULL,
+    expected_verdict VARCHAR(10),
+    actual_verdict VARCHAR(10),
+    is_ai_generated BOOLEAN DEFAULT FALSE,
+    execution_time INT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    deleted_at DATETIME DEFAULT NULL,
+    CONSTRAINT fk_solution_problem FOREIGN KEY (problem_id) REFERENCES Problems(id) ON DELETE CASCADE,
+    INDEX (deleted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 4. Bảng SolutionResults (Bảng chấm bài chi tiết cho từng ModelSolution)
+-- 4. Cuối cùng mới tạo bảng CHÁU (Tham chiếu tới cả Testcases và ModelSolutions)
 CREATE TABLE IF NOT EXISTS SolutionResults (
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    solution_id INT,
-    testcase_id INT,
-    status VARCHAR(10),             -- AC, WA, TLE, RE... cho testcase cụ thể này
-    execution_time INT,             
-    memory_used INT,                
-    error_message TEXT,             -- Lưu log lỗi (Compile error, Runtime error) để tiện debug
-    FOREIGN KEY (solution_id) REFERENCES ModelSolutions(id) ON DELETE CASCADE,
-    FOREIGN KEY (testcase_id) REFERENCES Testcases(id) ON DELETE CASCADE
-);
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    solution_id INT NOT NULL,
+    testcase_id INT NOT NULL,
+    status VARCHAR(10),
+    execution_time INT,
+    memory_used INT,
+    error_message TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_result_solution FOREIGN KEY (solution_id) REFERENCES ModelSolutions(id) ON DELETE CASCADE,
+    CONSTRAINT fk_result_testcase FOREIGN KEY (testcase_id) REFERENCES Testcases(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

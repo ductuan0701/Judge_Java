@@ -1,0 +1,227 @@
+Stress Test Detailed Report
+Problem: Khoảng cách biến đổi chuỗi (id=1)
+Ref id: 1 | Cand id: 3
+Tests requested: 20
+
+--- Test #1 ---
+Type: auto | Purpose: fallback
+Input:
+15
+
+Validator REJECTED: Input không hợp lệ (exit code 1): Error: Failed to read string T. Input might be incomplete after string S.
+
+--- Test #2 ---
+Type: auto | Purpose: fallback
+Input:
+5
+471 667 268 703 600
+
+Reference Output (405 ms):
+19
+
+Candidate Output (11 ms):
+19
+
+
+--- Test #3 ---
+Type: auto | Purpose: fallback
+Input:
+7
+780 778 187 5 384 157 613
+
+Reference Output (4 ms):
+24
+
+Candidate Output (3 ms):
+24
+
+
+--- Test #4 ---
+Type: auto | Purpose: fallback
+Input:
+20
+
+Validator REJECTED: Input không hợp lệ (exit code 1): Error: Failed to read string T. Input might be incomplete after string S.
+
+--- Test #5 ---
+Type: auto | Purpose: fallback
+Input:
+11
+
+Validator REJECTED: Input không hợp lệ (exit code 1): Error: Failed to read string T. Input might be incomplete after string S.
+
+--- Test #6 ---
+Type: auto | Purpose: fallback
+Input:
+2
+32 400
+
+Reference Output (4 ms):
+5
+
+Candidate Output (3 ms):
+5
+
+
+--- Test #7 ---
+Type: auto | Purpose: fallback
+Input:
+5
+10 614 346 265 664
+
+Reference Output (3 ms):
+17
+
+Candidate Output (3 ms):
+17
+
+
+--- Test #8 ---
+Type: auto | Purpose: fallback
+Input:
+2
+727 529
+
+Reference Output (3 ms):
+6
+
+Candidate Output (3 ms):
+6
+
+
+--- Test #9 ---
+Type: auto | Purpose: fallback
+Input:
+6
+706 75 90 16 854 65
+
+Reference Output (5 ms):
+18
+
+Candidate Output (4 ms):
+18
+
+
+--- Test #10 ---
+Type: auto | Purpose: fallback
+Input:
+8
+37 147 334 61 414 341 95 21
+
+Reference Output (4 ms):
+27
+
+Candidate Output (3 ms):
+27
+
+
+--- Test #11 ---
+Type: auto | Purpose: fallback
+Input:
+6
+809 878 297 665 91 557
+
+Reference Output (5 ms):
+21
+
+Candidate Output (3 ms):
+21
+
+
+--- Test #12 ---
+Type: auto | Purpose: fallback
+Input:
+17
+
+Validator REJECTED: Input không hợp lệ (exit code 1): Error: Failed to read string T. Input might be incomplete after string S.
+
+--- Test #13 ---
+Type: auto | Purpose: fallback
+Input:
+6
+972 442 618 34 292 323
+
+Reference Output (52 ms):
+21
+
+Candidate Output (4 ms):
+21
+
+
+--- Test #14 ---
+Type: auto | Purpose: fallback
+Input:
+2
+324 217
+
+Reference Output (4 ms):
+6
+
+Candidate Output (2 ms):
+6
+
+
+--- Test #15 ---
+Type: auto | Purpose: fallback
+Input:
+5
+
+Validator REJECTED: Input không hợp lệ (exit code 1): Error: Failed to read string T. Input might be incomplete after string S.
+
+--- Test #16 ---
+Type: auto | Purpose: fallback
+Input:
+3
+
+Validator REJECTED: Input không hợp lệ (exit code 1): Error: Failed to read string T. Input might be incomplete after string S.
+
+--- Test #17 ---
+Type: auto | Purpose: fallback
+Input:
+7
+914 663 83 330 30 904 639
+
+Reference Output (6 ms):
+25
+
+Candidate Output (4 ms):
+25
+
+
+--- Test #18 ---
+Type: auto | Purpose: fallback
+Input:
+4
+754 33 839 886
+
+Reference Output (4 ms):
+13
+
+Candidate Output (4 ms):
+13
+
+
+--- Test #19 ---
+Type: auto | Purpose: fallback
+Input:
+4
+950 132 686 800
+
+Reference Output (57 ms):
+15
+
+Candidate Output (5 ms):
+15
+
+
+--- Test #20 ---
+Type: auto | Purpose: fallback
+Input:
+20
+
+Validator REJECTED: Input không hợp lệ (exit code 1): Error: Failed to read string T. Input might be incomplete after string S.
+
+Summary:
+Total tests run: 20
+Rejected by validator: 0
+Failures recorded: 0

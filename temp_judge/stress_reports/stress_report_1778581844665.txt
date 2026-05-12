@@ -1,0 +1,75 @@
+Stress Test Report
+Problem: Khoảng cách biến đổi chuỗi (id=1)
+Reference solution id: 1 | Candidate id: 3
+Requested tests: 5
+
+--- Test #1 ---
+Type: Medium | Purpose: Kiểm tra sự kết hợp giữa thay thế, chèn và xóa với các từ có độ dài trung bình.
+Input:
+exponential
+polynomial
+
+Reference Output:
+6
+
+Candidate Output:
+6
+
+Match
+
+--- Test #2 ---
+Type: Edge case | Purpose: Kiểm tra trường hợp chuỗi S rỗng, kết quả phải bằng độ dài chuỗi T (chỉ thực hiện phép chèn).
+Input:
+
+leetcode
+
+Reference Output:
+8
+
+Candidate Output:
+8
+
+Match
+
+--- Test #3 ---
+Type: Small | Purpose: Kiểm tra trường hợp hai chuỗi không có ký tự chung, yêu cầu thay thế toàn bộ hoặc xóa/chèn tối đa.
+Input:
+abcdefghij
+klmnopqrst
+
+Reference Output:
+10
+
+Candidate Output:
+10
+
+Match
+
+--- Test #4 ---
+Type: Standard | Purpose: Test case kinh điển thường dùng để minh họa thuật toán Edit Distance (Levenshtein).
+Input:
+intention
+execution
+
+Reference Output:
+5
+
+Candidate Output:
+5
+
+Match
+
+--- Test #5 ---
+Type: Large-scale/DNA | Purpose: Kiểm tra với chuỗi dài hơn mang cấu trúc giống mã gen, thử thách độ chính xác khi các ký tự lặp lại nhiều.
+Input:
+AGCTATTCAATGGCAGTAGCGCCCCCGT
+AGCTATTCAATGGCAGTAGCGCCCCCAG
+
+Reference Output:
+2
+
+Candidate Output:
+2
+
+Match
+

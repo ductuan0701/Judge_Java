@@ -29,7 +29,15 @@ public class AiService {
 
             // Prefer OpenRouter key if provided in config or env
             String orKey = props.getProperty("openrouter.api.key", "");
-            if (orKey == null || orKey.isEmpty()) orKey = System.getenv("OPENROUTER_API_KEY");
+            if (orKey == null) orKey = "";
+            // Ignore obvious placeholder values like YOUR_OPENROUTER_API_KEY or very short keys
+            if (!orKey.trim().isEmpty()) {
+                String low = orKey.trim();
+                if (low.startsWith("YOUR_") || low.toLowerCase().contains("your_") || low.toLowerCase().contains("replace") || low.length() < 16) {
+                    orKey = "";
+                }
+            }
+            if (orKey.isEmpty()) orKey = System.getenv("OPENROUTER_API_KEY");
 
             // Fallback to Gemini
             String gemKey = props.getProperty("gemini.api.key", "");

@@ -9,9 +9,11 @@ com/judge/controllers/MainController$3.class
 com/judge/dao/TestcaseDAO.class
 com/judge/controllers/MainController$2.class
 com/judge/dao/ProblemDAO.class
+com/judge/tools/StressTestRunner.class
 com/judge/TestAI.class
 com/judge/controllers/MainController.class
 com/judge/models/Problem.class
 com/judge/models/ModelSolution.class
 com/judge/controllers/MainController$1.class
 com/judge/database/Database.class
+com/judge/controllers/MainController$1C.class

@@ -1,0 +1,1581 @@
+Stress Test Report
+Problem: Dãy Con Tăng Dài Nhất (id=4)
+Reference solution id: 18 | Candidate id: 23
+Requested tests: 100
+
+--- Test #1 ---
+Type: duplicate | Purpose: Hai phần tử bằng nhau, kết quả phải là 1
+Input:
+2
+10 10
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #2 ---
+Type: boundary | Purpose: Hai phần tử tăng dần
+Input:
+2
+10 20
+
+Reference Output:
+2
+1 2
+
+Candidate Output:
+2
+1 2
+
+Match
+
+--- Test #3 ---
+Type: boundary | Purpose: Hai phần tử giảm dần
+Input:
+2
+20 10
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #4 ---
+Type: strictly_increasing | Purpose: Dãy tăng dần hoàn toàn
+Input:
+3
+1 2 3
+
+Reference Output:
+3
+1 2 3
+
+Candidate Output:
+3
+1 2 3
+
+Match
+
+--- Test #5 ---
+Type: strictly_decreasing | Purpose: Dãy giảm dần hoàn toàn
+Input:
+3
+3 2 1
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #6 ---
+Type: all_equal | Purpose: Tất cả phần tử bằng nhau
+Input:
+5
+1 1 1 1 1
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #7 ---
+Type: random_small | Purpose: Test ví dụ đề bài
+Input:
+6
+3 1 4 2 5 3
+
+Reference Output:
+3
+1 3 5
+
+Candidate Output:
+3
+1 3 5
+
+Match
+
+--- Test #8 ---
+Type: random_small | Purpose: Dãy có các khoảng nhảy giá trị
+Input:
+5
+10 20 5 30 15
+
+Reference Output:
+3
+1 2 4
+
+Candidate Output:
+3
+1 2 4
+
+Match
+
+--- Test #9 ---
+Type: interleaved | Purpose: Dãy đan xen (1-2-3-4 và 5-6-7)
+Input:
+7
+1 5 2 6 3 7 4
+
+Reference Output:
+4
+1 2 4 6
+
+Candidate Output:
+4
+1 2 4 6
+
+Match
+
+--- Test #10 ---
+Type: repeated_pattern | Purpose: Hai chuỗi tăng lặp lại
+Input:
+10
+1 2 3 4 5 1 2 3 4 5
+
+Reference Output:
+5
+1 2 3 4 5
+
+Candidate Output:
+5
+1 2 3 4 5
+
+Match
+
+--- Test #11 ---
+Type: strictly_decreasing | Purpose: LIS độ dài 1 với N=8
+Input:
+8
+8 7 6 5 4 3 2 1
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #12 ---
+Type: duplicates | Purpose: Kiểm tra tính tăng 'nghiêm ngặt'
+Input:
+5
+2 2 3 3 1
+
+Reference Output:
+2
+1 3
+
+Candidate Output:
+2
+1 3
+
+Match
+
+--- Test #13 ---
+Type: cycle | Purpose: Dãy lặp lại giá trị
+Input:
+6
+10 20 30 10 20 30
+
+Reference Output:
+3
+1 2 3
+
+Candidate Output:
+3
+1 2 3
+
+Match
+
+--- Test #14 ---
+Type: all_equal_large | Purpose: Giá trị lớn nhất và bằng nhau
+Input:
+3
+1000000000 1000000000 1000000000
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #15 ---
+Type: random_small | Purpose: Phần tử lớn ở đầu làm nhiễu
+Input:
+4
+1 10 2 3
+
+Reference Output:
+2
+1 2
+
+Candidate Output:
+2
+1 2
+
+Match
+
+--- Test #16 ---
+Type: bitonic_v | Purpose: Dãy hình chữ V
+Input:
+10
+10 9 8 7 6 1 2 3 4 5
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #17 ---
+Type: bitonic_mountain | Purpose: Dãy hình núi
+Input:
+10
+1 2 3 4 5 10 9 8 7 6
+
+Reference Output:
+6
+1 2 3 4 5 6
+
+Candidate Output:
+6
+1 2 3 4 5 6
+
+Match
+
+--- Test #18 ---
+Type: odd_even | Purpose: Dãy lẻ trước chẵn sau
+Input:
+15
+1 3 5 7 9 11 13 15 2 4 6 8 10 12 14
+
+Reference Output:
+8
+1 2 3 4 5 6 7 8
+
+Candidate Output:
+8
+1 2 3 4 5 6 7 8
+
+Match
+
+--- Test #19 ---
+Type: random_small | Purpose: LIS không chứa phần tử đầu tiên
+Input:
+5
+100 1 2 101 3
+
+Reference Output:
+2
+1 4
+
+Candidate Output:
+2
+1 4
+
+Match
+
+--- Test #20 ---
+Type: alternating | Purpose: Dãy luân phiên hai giá trị
+Input:
+6
+1 2 1 2 1 2
+
+Reference Output:
+2
+1 2
+
+Candidate Output:
+2
+1 2
+
+Match
+
+--- Test #21 ---
+Type: alternating | Purpose: Dãy luân phiên giá trị lớn
+Input:
+8
+10 20 10 20 10 20 10 20
+
+Reference Output:
+2
+1 2
+
+Candidate Output:
+2
+1 2
+
+Match
+
+--- Test #22 ---
+Type: strictly_decreasing | Purpose: Dãy giảm dần
+Input:
+4
+4 3 2 1
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #23 ---
+Type: interleaved | Purpose: Nhiều dãy con tăng chồng lấp
+Input:
+12
+1 10 2 11 3 12 4 13 5 14 6 15
+
+Reference Output:
+7
+1 2 4 6 8 10 12
+
+Candidate Output:
+7
+1 2 4 6 8 10 12
+
+Match
+
+--- Test #24 ---
+Type: valley | Purpose: Dãy giảm rồi tăng
+Input:
+5
+5 4 3 4 5
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #25 ---
+Type: mountain | Purpose: Dãy tăng rồi giảm
+Input:
+5
+1 2 3 2 1
+
+Reference Output:
+3
+1 2 3
+
+Candidate Output:
+3
+1 2 3
+
+Match
+
+--- Test #26 ---
+Type: random | Purpose: Test hoán vị nhỏ
+Input:
+3
+2 1 3
+
+Reference Output:
+2
+1 3
+
+Candidate Output:
+2
+1 3
+
+Match
+
+--- Test #27 ---
+Type: duplicates | Purpose: Mỗi giá trị xuất hiện 2 lần
+Input:
+6
+1 1 2 2 3 3
+
+Reference Output:
+3
+1 3 5
+
+Candidate Output:
+3
+1 3 5
+
+Match
+
+--- Test #28 ---
+Type: concatenation | Purpose: Dãy giảm nối tiếp dãy tăng
+Input:
+10
+5 4 3 2 1 6 7 8 9 10
+
+Reference Output:
+6
+1 6 7 8 9 10
+
+Candidate Output:
+6
+1 6 7 8 9 10
+
+Match
+
+--- Test #29 ---
+Type: random | Purpose: Hoán vị ngẫu nhiên n=4
+Input:
+4
+2 1 4 3
+
+Reference Output:
+2
+1 3
+
+Candidate Output:
+2
+1 3
+
+Match
+
+--- Test #30 ---
+Type: random | Purpose: Các bước nhảy lớn nhỏ xen kẽ
+Input:
+7
+10 100 20 200 30 300 40
+
+Reference Output:
+4
+1 2 4 6
+
+Candidate Output:
+4
+1 2 4 6
+
+Match
+
+--- Test #31 ---
+Type: pattern | Purpose: Giá trị 1 xen kẽ các giá trị tăng
+Input:
+8
+1 2 1 3 1 4 1 5
+
+Reference Output:
+5
+1 2 4 6 8
+
+Candidate Output:
+5
+1 2 4 6 8
+
+Match
+
+--- Test #32 ---
+Type: pattern | Purpose: LIS nằm ở nửa sau
+Input:
+5
+100 200 1 2 3
+
+Reference Output:
+2
+1 2
+
+Candidate Output:
+2
+1 2
+
+Match
+
+--- Test #33 ---
+Type: pattern | Purpose: LIS nằm ở nửa đầu
+Input:
+5
+1 2 3 100 200
+
+Reference Output:
+5
+1 2 3 4 5
+
+Candidate Output:
+5
+1 2 3 4 5
+
+Match
+
+--- Test #34 ---
+Type: pattern | Purpose: LIS dài hơn nằm phía sau
+Input:
+6
+50 60 10 20 30 40
+
+Reference Output:
+2
+1 2
+
+Candidate Output:
+2
+1 2
+
+Match
+
+--- Test #35 ---
+Type: duplicates | Purpose: Test tăng nghiêm ngặt với cặp trùng
+Input:
+10
+1 1 2 2 3 3 4 4 5 5
+
+Reference Output:
+5
+1 3 5 7 9
+
+Candidate Output:
+5
+1 3 5 7 9
+
+Match
+
+--- Test #36 ---
+Type: all_equal | Purpose: LIS phải bằng 1
+Input:
+4
+10 10 10 10
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #37 ---
+Type: zigzag | Purpose: Dãy zigzag thu hẹp
+Input:
+9
+9 1 8 2 7 3 6 4 5
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #38 ---
+Type: strictly_increasing | Purpose: LIS bằng chính nó
+Input:
+7
+1 2 3 4 5 6 7
+
+Reference Output:
+7
+1 2 3 4 5 6 7
+
+Candidate Output:
+7
+1 2 3 4 5 6 7
+
+Match
+
+--- Test #39 ---
+Type: interleaved | Purpose: Hai dãy con tăng cạnh tranh
+Input:
+11
+10 1 11 2 12 3 13 4 14 5 15
+
+Reference Output:
+6
+1 3 5 7 9 11
+
+Candidate Output:
+6
+1 3 5 7 9 11
+
+Match
+
+--- Test #40 ---
+Type: random | Purpose: Dãy con tăng ở sau dài hơn ở trước
+Input:
+5
+99 100 1 2 3
+
+Reference Output:
+2
+1 2
+
+Candidate Output:
+2
+1 2
+
+Match
+
+--- Test #41 ---
+Type: interleaved | Purpose: Dãy con tăng đan xen chặt chẽ
+Input:
+8
+1 5 2 6 3 7 4 8
+
+Reference Output:
+5
+1 2 4 6 8
+
+Candidate Output:
+5
+1 2 4 6 8
+
+Match
+
+--- Test #42 ---
+Type: random | Purpose: Nhiều giá trị giảm dần
+Input:
+6
+10 5 8 2 4 1
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #43 ---
+Type: random | Purpose: Hoán vị cơ bản
+Input:
+4
+1 3 2 4
+
+Reference Output:
+3
+1 2 4
+
+Candidate Output:
+3
+1 2 4
+
+Match
+
+--- Test #44 ---
+Type: alternating | Purpose: Dãy chẵn rồi đến dãy lẻ
+Input:
+10
+2 4 6 8 10 1 3 5 7 9
+
+Reference Output:
+5
+1 2 3 4 5
+
+Candidate Output:
+5
+1 2 3 4 5
+
+Match
+
+--- Test #45 ---
+Type: duplicates | Purpose: Có trùng lặp ở giá trị thấp và trung bình
+Input:
+5
+10 10 20 20 30
+
+Reference Output:
+3
+1 3 5
+
+Candidate Output:
+3
+1 3 5
+
+Match
+
+--- Test #46 ---
+Type: random | Purpose: Hoán vị n=3
+Input:
+3
+30 10 20
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #47 ---
+Type: alternating | Purpose: Nhiều phần tử trùng lặp xen kẽ
+Input:
+7
+1 2 1 2 1 2 1
+
+Reference Output:
+2
+1 2
+
+Candidate Output:
+2
+1 2
+
+Match
+
+--- Test #48 ---
+Type: interleaved | Purpose: Dãy con tăng dài ở cả hai phía
+Input:
+12
+100 1 101 2 102 3 103 4 104 5 105 6
+
+Reference Output:
+6
+1 3 5 7 9 11
+
+Candidate Output:
+6
+1 3 5 7 9 11
+
+Match
+
+--- Test #49 ---
+Type: random | Purpose: Phần tử nhỏ nhất ở cuối
+Input:
+5
+5 1 2 3 0
+
+Validator REJECTED: Input không hợp lệ (exit code 1): Error: A[5] is out of range [1, 1000000000]. Found A[5]=0
+
+--- Test #50 ---
+Type: concatenation | Purpose: Hai cụm tăng dần bằng độ dài
+Input:
+6
+7 8 9 1 2 3
+
+Reference Output:
+3
+1 2 3
+
+Candidate Output:
+3
+1 2 3
+
+Match
+
+--- Test #51 ---
+Type: repeated | Purpose: Lặp lại nguyên một khối
+Input:
+8
+1 2 3 4 1 2 3 4
+
+Reference Output:
+4
+1 2 3 4
+
+Candidate Output:
+4
+1 2 3 4
+
+Match
+
+--- Test #52 ---
+Type: random | Purpose: Số lớn nhất đứng đầu
+Input:
+4
+4 1 2 3
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #53 ---
+Type: interleaved | Purpose: Dãy lẻ-chẵn phân tách
+Input:
+10
+1 3 5 7 9 2 4 6 8 10
+
+Reference Output:
+6
+1 2 3 4 5 10
+
+Candidate Output:
+6
+1 2 3 4 5 10
+
+Match
+
+--- Test #54 ---
+Type: rotation | Purpose: Dãy tăng bị xoay vòng
+Input:
+5
+2 3 4 5 1
+
+Reference Output:
+4
+1 2 3 4
+
+Candidate Output:
+4
+1 2 3 4
+
+Match
+
+--- Test #55 ---
+Type: interleaved | Purpose: Hai dãy tăng đan xen
+Input:
+6
+1 10 2 11 3 12
+
+Reference Output:
+4
+1 2 4 6
+
+Candidate Output:
+4
+1 2 4 6
+
+Match
+
+--- Test #56 ---
+Type: duplicates | Purpose: Các nhóm số bằng nhau
+Input:
+9
+5 5 5 1 1 1 9 9 9
+
+Reference Output:
+2
+1 7
+
+Candidate Output:
+2
+1 7
+
+Match
+
+--- Test #57 ---
+Type: random | Purpose: Giá trị không liên tục
+Input:
+4
+1 100 50 150
+
+Reference Output:
+3
+1 2 4
+
+Candidate Output:
+3
+1 2 4
+
+Match
+
+--- Test #58 ---
+Type: strictly_decreasing | Purpose: Dãy giảm dần dài
+Input:
+15
+15 14 13 12 11 10 9 8 7 6 5 4 3 2 1
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #59 ---
+Type: random | Purpose: Tăng một chút rồi giảm
+Input:
+5
+1 5 4 3 2
+
+Reference Output:
+2
+1 2
+
+Candidate Output:
+2
+1 2
+
+Match
+
+--- Test #60 ---
+Type: random | Purpose: Dãy sau dài hơn dãy đầu dù giá trị nhỏ hơn
+Input:
+7
+10 20 30 5 6 7 8
+
+Reference Output:
+3
+1 2 3
+
+Candidate Output:
+3
+1 2 3
+
+Match
+
+--- Test #61 ---
+Type: repeated | Purpose: Lặp lại dãy tăng
+Input:
+6
+1 2 3 1 2 3
+
+Reference Output:
+3
+1 2 3
+
+Candidate Output:
+3
+1 2 3
+
+Match
+
+--- Test #62 ---
+Type: random | Purpose: Trường hợp đơn giản
+Input:
+3
+1 3 2
+
+Reference Output:
+2
+1 2
+
+Candidate Output:
+2
+1 2
+
+Match
+
+--- Test #63 ---
+Type: swapped_pairs | Purpose: Các cặp bị tráo đổi vị trí
+Input:
+8
+2 1 4 3 6 5 8 7
+
+Reference Output:
+4
+1 3 5 7
+
+Candidate Output:
+4
+1 3 5 7
+
+Match
+
+--- Test #64 ---
+Type: zigzag | Purpose: Dãy hội tụ
+Input:
+10
+1 10 2 9 3 8 4 7 5 6
+
+Reference Output:
+2
+1 2
+
+Candidate Output:
+2
+1 2
+
+Match
+
+--- Test #65 ---
+Type: alternating | Purpose: Lặp lại hai giá trị
+Input:
+5
+10 20 10 20 10
+
+Reference Output:
+2
+1 2
+
+Candidate Output:
+2
+1 2
+
+Match
+
+--- Test #66 ---
+Type: equal_length_subsequences | Purpose: Hai lựa chọn LIS cùng độ dài
+Input:
+6
+100 101 102 1 2 3
+
+Reference Output:
+3
+1 2 3
+
+Candidate Output:
+3
+1 2 3
+
+Match
+
+--- Test #67 ---
+Type: duplicate_middle | Purpose: Trùng ở giữa dãy tăng
+Input:
+4
+1 2 2 3
+
+Reference Output:
+3
+1 2 4
+
+Candidate Output:
+3
+1 2 4
+
+Match
+
+--- Test #68 ---
+Type: random | Purpose: LIS bao gồm phần tử cuối cực lớn
+Input:
+7
+7 6 5 4 3 2 8
+
+Reference Output:
+2
+1 7
+
+Candidate Output:
+2
+1 7
+
+Match
+
+--- Test #69 ---
+Type: random | Purpose: Tăng giảm nhẹ
+Input:
+5
+1 3 2 4 3
+
+Reference Output:
+3
+1 2 4
+
+Candidate Output:
+3
+1 2 4
+
+Match
+
+--- Test #70 ---
+Type: strictly_increasing | Purpose: Test dãy tăng dài
+Input:
+10
+1 2 3 4 5 6 7 8 9 10
+
+Reference Output:
+10
+1 2 3 4 5 6 7 8 9 10
+
+Candidate Output:
+10
+1 2 3 4 5 6 7 8 9 10
+
+Match
+
+--- Test #71 ---
+Type: split | Purpose: Hai nửa tăng dần
+Input:
+8
+5 6 7 8 1 2 3 4
+
+Reference Output:
+4
+1 2 3 4
+
+Candidate Output:
+4
+1 2 3 4
+
+Match
+
+--- Test #72 ---
+Type: interleaved | Purpose: Xen kẽ lớn nhỏ
+Input:
+6
+10 1 20 2 30 3
+
+Reference Output:
+3
+1 3 5
+
+Candidate Output:
+3
+1 3 5
+
+Match
+
+--- Test #73 ---
+Type: random | Purpose: Hai cặp tăng
+Input:
+4
+3 4 1 2
+
+Reference Output:
+2
+1 2
+
+Candidate Output:
+2
+1 2
+
+Match
+
+--- Test #74 ---
+Type: pattern | Purpose: Số 10 lặp lại phá vỡ dãy
+Input:
+5
+1 10 2 10 3
+
+Reference Output:
+2
+1 2
+
+Candidate Output:
+2
+1 2
+
+Match
+
+--- Test #75 ---
+Type: repeated | Purpose: Dãy 1-2-3 lặp lại nhiều lần
+Input:
+12
+1 2 3 1 2 3 1 2 3 1 2 3
+
+Reference Output:
+3
+1 2 3
+
+Candidate Output:
+3
+1 2 3
+
+Match
+
+--- Test #76 ---
+Type: powers_of_10 | Purpose: Giá trị tăng theo cấp số nhân
+Input:
+7
+1 10 100 1000 10000 100000 1000000
+
+Reference Output:
+7
+1 2 3 4 5 6 7
+
+Candidate Output:
+7
+1 2 3 4 5 6 7
+
+Match
+
+--- Test #77 ---
+Type: random | Purpose: LIS chỉ gồm (5, 6) hoặc (4, 6) v.v.
+Input:
+5
+5 4 3 2 6
+
+Reference Output:
+2
+1 5
+
+Candidate Output:
+2
+1 5
+
+Match
+
+--- Test #78 ---
+Type: random | Purpose: Nhiều số trùng ở cuối
+Input:
+6
+1 5 2 4 3 3
+
+Reference Output:
+2
+1 2
+
+Candidate Output:
+2
+1 2
+
+Match
+
+--- Test #79 ---
+Type: mountain | Purpose: Hình kim tự tháp
+Input:
+9
+1 2 3 4 5 4 3 2 1
+
+Reference Output:
+5
+1 2 3 4 5
+
+Candidate Output:
+5
+1 2 3 4 5
+
+Match
+
+--- Test #80 ---
+Type: equal_halves | Purpose: Hai lựa chọn LIS khác nhau về giá trị nhưng cùng độ dài
+Input:
+8
+10 20 30 40 1 2 3 4
+
+Reference Output:
+4
+1 2 3 4
+
+Candidate Output:
+4
+1 2 3 4
+
+Match
+
+--- Test #81 ---
+Type: random | Purpose: Bắt đầu bằng số lớn
+Input:
+4
+100 50 150 200
+
+Reference Output:
+3
+1 3 4
+
+Candidate Output:
+3
+1 3 4
+
+Match
+
+--- Test #82 ---
+Type: pairs | Purpose: Các cặp tăng dần độc lập
+Input:
+6
+2 1 4 3 6 5
+
+Reference Output:
+3
+1 3 5
+
+Candidate Output:
+3
+1 3 5
+
+Match
+
+--- Test #83 ---
+Type: zigzag | Purpose: Zigzag giảm dần biên độ
+Input:
+10
+10 1 9 2 8 3 7 4 6 5
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #84 ---
+Type: random | Purpose: Đan xen tăng dần
+Input:
+5
+1 3 5 2 4
+
+Reference Output:
+3
+1 2 3
+
+Candidate Output:
+3
+1 2 3
+
+Match
+
+--- Test #85 ---
+Type: overlapping | Purpose: Dãy con sau dài hơn
+Input:
+7
+1 2 3 1 2 3 4
+
+Reference Output:
+4
+1 2 3 7
+
+Candidate Output:
+4
+1 2 3 7
+
+Match
+
+--- Test #86 ---
+Type: random | Purpose: Giảm rồi kết thúc bằng số lớn
+Input:
+4
+4 3 2 5
+
+Reference Output:
+2
+1 4
+
+Candidate Output:
+2
+1 4
+
+Match
+
+--- Test #87 ---
+Type: small_range | Purpose: Chỉ có 1 và 2
+Input:
+6
+1 1 2 2 1 1
+
+Reference Output:
+2
+1 3
+
+Candidate Output:
+2
+1 3
+
+Match
+
+--- Test #88 ---
+Type: interleaved | Purpose: Dãy con tăng cách quãng
+Input:
+8
+1 10 2 20 3 30 4 40
+
+Reference Output:
+5
+1 2 4 6 8
+
+Candidate Output:
+5
+1 2 4 6 8
+
+Match
+
+--- Test #89 ---
+Type: random | Purpose: Mở rộng dần từ giữa
+Input:
+5
+10 9 11 8 12
+
+Reference Output:
+3
+1 3 5
+
+Candidate Output:
+3
+1 3 5
+
+Match
+
+--- Test #90 ---
+Type: all_equal | Purpose: N=3, LIS=1
+Input:
+3
+1 1 1
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #91 ---
+Type: random | Purpose: Dãy lớn xen dãy nhỏ
+Input:
+6
+1000 1 1001 2 1002 3
+
+Reference Output:
+3
+1 3 5
+
+Candidate Output:
+3
+1 3 5
+
+Match
+
+--- Test #92 ---
+Type: random | Purpose: Hoán vị ngẫu nhiên
+Input:
+4
+1 4 2 3
+
+Reference Output:
+2
+1 2
+
+Candidate Output:
+2
+1 2
+
+Match
+
+--- Test #93 ---
+Type: random | Purpose: Dãy sau dài hơn
+Input:
+7
+5 6 7 1 2 3 4
+
+Reference Output:
+3
+1 2 3
+
+Candidate Output:
+3
+1 2 3
+
+Match
+
+--- Test #94 ---
+Type: alternating | Purpose: Giá trị nhỏ lặp lại
+Input:
+5
+2 1 2 1 2
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #95 ---
+Type: mountain_flat_top | Purpose: Núi có đỉnh bằng nhau
+Input:
+10
+1 2 3 4 5 5 4 3 2 1
+
+Reference Output:
+5
+1 2 3 4 5
+
+Candidate Output:
+5
+1 2 3 4 5
+
+Match
+
+--- Test #96 ---
+Type: stepped | Purpose: Dãy tăng kiểu bậc thang
+Input:
+8
+1 3 2 4 3 5 4 6
+
+Reference Output:
+5
+1 2 4 6 8
+
+Candidate Output:
+5
+1 2 4 6 8
+
+Match
+
+--- Test #97 ---
+Type: split | Purpose: Giảm rồi tăng
+Input:
+6
+6 5 4 1 2 3
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #98 ---
+Type: strictly_increasing | Purpose: Test cuối cùng: tăng dần đơn giản
+Input:
+4
+1 2 3 4
+
+Reference Output:
+4
+1 2 3 4
+
+Candidate Output:
+4
+1 2 3 4
+
+Match
+
+--- Test #99 ---
+Type: array | Purpose: Array test including edge sizes
+Input:
+9
+-64081 -63261 -10627 82926 65785 63766 95213 -19429 -60435
+
+Validator REJECTED: Input không hợp lệ (exit code 1): Error: A[1] is out of range [1, 1000000000]. Found A[1]=-64081
+
+--- Test #100 ---
+Type: array | Purpose: Array test including edge sizes
+Input:
+100
+-65882 21327 -63258 -46846 -47568 81121 17724 35670 33756 -65353 -43200 -74413 -90103 85006 -88939 -94988 -92078 26390 71721 -42711 29527 9274 -33137 31463 64039 88381 -13829 -69670 -57 -59904 -19687 15478 -54879 15392 34634 -87637 69388 75452 44411 -56905 -85644 -96492 24036 87317 -90778 91661 69787 87763 20923 46033 -8814 -29695 33758 30739 -92173 -17595 21883 87664 -34922 -83188 -89915 -44623 1949 -39269 -25756 -35347 35821 -79101 23098 49483 16137 -42253 -67503 48805 67532 8039 23139 -46519 68035 38463 -11260 -551 92901 79658 -63696 -13422 -73040 75841 71853 -66199 -44896 -66576 -38948 74001 36686 -63921 -43678 -46246 75044 -58801
+
+Validator REJECTED: Input không hợp lệ (exit code 1): Error: A[1] is out of range [1, 1000000000]. Found A[1]=-65882
+

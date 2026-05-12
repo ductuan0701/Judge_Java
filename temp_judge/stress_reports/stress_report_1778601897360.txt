@@ -1,0 +1,77 @@
+Stress Test Report
+Problem: Dãy Con Tăng Dài Nhất (id=4)
+Reference solution id: 18 | Candidate id: 26
+Requested tests: 5
+
+--- Test #1 ---
+Type: Sorted increasing | Purpose: Kiểm tra trường hợp tốt nhất khi toàn bộ dãy là tăng dần, độ dài kết quả phải bằng N.
+Input:
+6
+100 200 300 400 500 600
+
+Reference Output:
+6
+1 2 3 4 5 6
+
+Candidate Output:
+6
+1 2 3 4 5 6
+
+Match
+
+--- Test #2 ---
+Type: Sorted decreasing | Purpose: Kiểm tra trường hợp xấu nhất cho độ dài dãy con, kết quả phải là 1.
+Input:
+6
+99 88 77 66 55 44
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #3 ---
+Type: Duplicate values | Purpose: Kiểm tra điều kiện 'tăng nghiêm ngặt', các giá trị bằng nhau không được tính vào dãy con.
+Input:
+10
+5 5 5 10 10 2 2 15 15 20
+
+Reference Output:
+4
+1 4 8 10
+
+Candidate Output:
+4
+1 4 8 10
+
+Match
+
+--- Test #4 ---
+Type: Zig-zag pattern | Purpose: Kiểm tra khả năng truy vết chỉ số (indices) khi có nhiều lựa chọn tiềm năng nhưng chỉ một số tạo ra dãy dài nhất.
+Input:
+15
+1 10 2 9 3 8 4 7 5 6 20 19 21 18 25
+
+Reference Output:
+9
+1 3 5 7 9 10 11 13 15
+
+Candidate Output:
+9
+1 3 5 7 9 10 11 13 15
+
+Match
+
+--- Test #5 ---
+Type: array | Purpose: Array test including edge sizes
+Input:
+100
+36521 14478 29620 -12406 -81106 13088 -98610 86910 -57208 -8421 37622 -66971 66637 -75222 21380 24861 16381 -26185 59569 -76711 67632 98362 28374 -45830 95214 87843 46541 15110 -11363 35232 -75916 -82617 34965 61067 21840 22338 -30320 -51276 -57331 -9581 90429 3334 -74909 73442 56371 52888 -34923 8324 -11646 20946 29332 15792 -15706 81658 -80576 -10405 96021 13210 61198 -41421 78711 -92592 -7932 90741 73142 61874 24737 -47956 -68629 -14629 14875 -14713 -91785 -64297 91456 -91563 35763 -1753 -34562 29279 -67969 -66255 94462 -47966 -15881 -61881 -76886 25255 -38140 95442 10128 18369 -69746 -55718 1694 32995 60559 -77579 -29363 -66981
+
+Validator REJECTED: Input không hợp lệ (exit code 1): Error: A[4] is out of range [1, 1000000000]. Found A[4]=-12406
+

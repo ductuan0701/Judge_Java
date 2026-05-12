@@ -1,0 +1,77 @@
+Stress Test Report
+Problem: Dãy Con Tăng Dài Nhất (id=4)
+Reference solution id: 18 | Candidate id: 24
+Requested tests: 5
+
+--- Test #1 ---
+Type: Best Case (Dãy tăng dần) | Purpose: Kiểm tra trường hợp dãy đã được sắp xếp tăng dần, độ dài lớn nhất phải bằng N.
+Input:
+10
+100 200 300 400 500 600 700 800 900 1000
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #2 ---
+Type: Worst Case (Dãy giảm dần) | Purpose: Kiểm tra trường hợp dãy giảm dần nghiêm ngặt, độ dài lớn nhất phải bằng 1.
+Input:
+7
+50 40 30 20 10 5 1
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #3 ---
+Type: Duplicates Case | Purpose: Kiểm tra xử lý các phần tử trùng nhau (vì yêu cầu tăng nghiêm ngặt nên không được chọn các số bằng nhau).
+Input:
+12
+5 1 4 2 2 8 8 3 10 10 6 12
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #4 ---
+Type: Large Values Case | Purpose: Kiểm tra khả năng xử lý của thuật toán với các giá trị niên đại cực lớn (lên đến 10^9).
+Input:
+15
+100000000 50000000 200000000 150000000 300000000 250000000 400000000 350000000 500000000 450000000 600000000 550000000 700000000 650000000 800000000
+
+Reference Output:
+1
+1
+
+Candidate Output:
+1
+1
+
+Match
+
+--- Test #5 ---
+Type: array | Purpose: Array test including edge sizes
+Input:
+100
+23263 30346 18502 -49088 -23767 16308 48927 -78372 57029 13497 17506 10928 -18282 89937 57603 -19466 49431 -15686 -67498 97142 -34113 92018 99401 -54320 -67200 29390 60852 -63640 36777 27450 47625 16622 -92373 -57266 21350 62473 39416 78729 -43190 38943 92295 37164 14179 7875 -65995 -86987 -60731 -45124 58373 -40585 83575 46510 74056 43346 82408 -57176 77144 96277 76415 -87863 54846 -28884 -42352 -56945 -18189 38663 20394 47806 -85500 -92470 -14323 -17623 -52274 55338 -32903 31583 -19927 82731 71521 8309 26273 -52813 -90882 22893 2400 68361 90369 30784 -91481 4400 43680 -90291 53435 -33446 -17070 -43938 98908 -37877 -6635 -20781
+
+Validator REJECTED: Input không hợp lệ (exit code 1): Error: A[4] is out of range [1, 1000000000]. Found A[4]=-49088
+

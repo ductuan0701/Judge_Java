@@ -57,4 +57,15 @@ public class Database {
         }
         return null;
     }
+
+    public static void close() {
+        try {
+            if (dataSource != null && !dataSource.isClosed()) {
+                dataSource.close();
+                System.out.println("HikariCP closed.");
+            }
+        } catch (Exception ex) {
+            System.err.println("Error closing HikariCP: " + ex.getMessage());
+        }
+    }
 }

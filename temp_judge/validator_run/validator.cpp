@@ -1,53 +1,79 @@
-#include <iostream> // For std::cin, std::cout, std::cerr, std::endl
-#include <string>   // For std::string, std::getline, std::to_string
-#include <cstdlib>  // For exit
-
-// Function to print an error message to stderr and exit with a non-zero status code.
-void error_exit(const std::string& message) {
-    std::cerr << message << std::endl;
-    exit(1); // Indicate an error
-}
+#include <iostream> // For std::cin, std::cerr, std::endl
+#include <string>   // For std::string, std::getline
+#include <sstream>  // For std::stringstream
+#include <cstdlib>  // For exit() if preferred, but return is also fine for main
 
 int main() {
-    // Optimize C++ standard streams for competitive programming by decoupling
-    // C++ streams from C standard streams and untying cin from cout.
+    // Tối ưu hóa I/O cho C++
     std::ios_base::sync_with_stdio(false);
     std::cin.tie(NULL);
 
-    std::string S, T;
+    std::string line;
 
-    // Attempt to read the first string, S.
-    // std::getline returns a reference to std::cin, which evaluates to false
-    // if the read operation fails (e.g., due to EOF before any input, or a stream error).
-    if (!std::getline(std::cin, S)) {
-        error_exit("Error: Failed to read string S. Input might be empty or malformed.");
+    // --- 1. Đọc và kiểm tra N ---
+    // Đảm bảo dòng đầu tiên có thể đọc được
+    if (!std::getline(std::cin, line)) {
+        std::cerr << "Error: Input is empty or the line for N is missing." << std::endl;
+        return 1;
     }
 
-    // Check the length constraint for string S.
-    // The problem states "do dai <= 2000".
-    if (S.length() > 2000) {
-        error_exit("Error: Length of string S (" + std::to_string(S.length()) + ") exceeds maximum allowed (2000).");
+    std::stringstream ss_n(line);
+    long long n_val; // Sử dụng long long để đọc N, đề phòng giá trị lớn hơn int có thể xảy ra trong các ràng buộc khác, sau đó kiểm tra giới hạn
+    char extra_char; // Dùng để kiểm tra có ký tự thừa sau số N không
+
+    // Cố gắng đọc N
+    if (!(ss_n >> n_val)) {
+        std::cerr << "Error: First line must contain a single integer N. Failed to parse N." << std::endl;
+        return 1;
+    }
+    // Kiểm tra xem có ký tự nào khác sau N trên cùng dòng không
+    if (ss_n >> extra_char) {
+        std::cerr << "Error: First line must contain a single integer N. Found extra characters after N." << std::endl;
+        return 1;
     }
 
-    // Attempt to read the second string, T.
-    if (!std::getline(std::cin, T)) {
-        // If S was read successfully but T could not be, the input is incomplete.
-        error_exit("Error: Failed to read string T. Input might be incomplete after string S.");
+    // Kiểm tra ràng buộc của N
+    if (n_val < 1 || n_val > 100000) {
+        std::cerr << "Error: N is out of range [1, 100000]. Found N=" << n_val << std::endl;
+        return 1;
+    }
+    int N = static_cast<int>(n_val); // N hợp lệ, có thể lưu vào int
+
+    // --- 2. Đọc và kiểm tra dãy A ---
+    // Đảm bảo dòng thứ hai có thể đọc được
+    if (!std::getline(std::cin, line)) {
+        std::cerr << "Error: Second line (array A) is missing." << std::endl;
+        return 1;
     }
 
-    // Check the length constraint for string T.
-    if (T.length() > 2000) {
-        error_exit("Error: Length of string T (" + std::to_string(T.length()) + ") exceeds maximum allowed (2000).");
+    std::stringstream ss_a(line);
+    for (int i = 0; i < N; ++i) {
+        long long a_val; // Sử dụng long long để đọc A[i], đề phòng giá trị lớn hơn int
+        if (!(ss_a >> a_val)) {
+            // Nếu không đọc được số, có thể do không đủ phần tử hoặc định dạng sai
+            std::cerr << "Error: Not enough elements in array A, or invalid number format at position " << i + 1 << ". Expected " << N << " elements." << std::endl;
+            return 1;
+        }
+        // Kiểm tra ràng buộc của A[i]
+        if (a_val < 1 || a_val > 1000000000) {
+            std::cerr << "Error: A[" << i + 1 << "] is out of range [1, 1000000000]. Found A[" << i + 1 << "]=" << a_val << std::endl;
+            return 1;
+        }
     }
 
-    // Check for any unexpected extra lines in the input.
-    // If std::getline successfully reads anything more, it indicates extra input.
-    std::string extra_line;
-    if (std::getline(std::cin, extra_line)) {
-        error_exit("Error: Unexpected extra line(s) in input after string T. Please ensure only two lines are provided.");
+    // Sau khi đọc N phần tử, kiểm tra xem có phần tử thừa nào trên dòng không
+    if (ss_a >> extra_char) {
+        std::cerr << "Error: Too many elements in array A. Expected " << N << " elements." << std::endl;
+        return 1;
     }
 
-    // If all checks pass, the input is considered valid.
-    // An exit code of 0 indicates successful execution.
+    // --- 3. Kiểm tra không còn dòng nào khác ---
+    // Nếu có thể đọc thêm một dòng sau khi đã đọc N và A, tức là có dữ liệu thừa
+    if (std::getline(std::cin, line)) {
+        std::cerr << "Error: Extra lines found after input. Content of first extra line: \"" << line << "\"" << std::endl;
+        return 1;
+    }
+
+    // Nếu tất cả các kiểm tra đều vượt qua, input hợp lệ
     return 0;
 }
