@@ -1,5 +1,15 @@
 package com.judge.controllers;
 
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.sql.Connection;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.json.JSONObject;
+
 import com.judge.dao.ModelSolutionDAO;
 import com.judge.dao.ProblemDAO;
 import com.judge.dao.TestcaseDAO;
@@ -16,22 +26,26 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.scene.control.*;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.util.StringConverter;
-import org.json.JSONObject;
-
-import java.io.ByteArrayInputStream;
-import java.io.File;
-import java.nio.file.Files;
-import java.nio.file.Paths;
-import java.sql.Connection;
-import java.util.List;
-import java.util.ArrayList;
 
 public class MainController {
 
@@ -610,7 +624,7 @@ public class MainController {
     private void setupComboBoxes() {
         cbLanguage.setItems(FXCollections.observableArrayList("C++", "Java", "Python"));
         cbLanguage.getSelectionModel().selectFirst();
-        cbExpectedVerdict.setItems(FXCollections.observableArrayList("AC", "WA", "TLE", "RE"));
+        cbExpectedVerdict.setItems(FXCollections.observableArrayList("AC", "WA", "TLE", "RE", "CE"));
         cbExpectedVerdict.getSelectionModel().selectFirst();
         StringConverter<Problem> conv = new StringConverter<>() {
             public String toString(Problem o) {
@@ -684,14 +698,7 @@ public class MainController {
         Button btn = (Button) event.getSource(); String origText = btn.getText();
         btn.setText("Đang sinh..."); btn.setDisable(true);
         new Thread(() -> {
-            String prompt = "Đề bài:\n" + p.getContentText() +
-                "\n\nViết code " + lang + " với kết quả mong muốn: " + expected + ".\n" +
-                (expected.equals("WA") ? "Cố tình viết sai logic." : expected.equals("TLE") ? "Viết thuật toán chậm." : "Viết thuật toán đúng và tối ưu.") +
-                "\nYÊU CẦU BẮT BUỘC:" +
-                "\n- Chỉ trả về duy nhất MÃ NGUỒN, tuyệt đối không giải thích." +
-                "\n- KHÔNG dùng markdown headers (như # ) bên trong code." +
-                "\n- Nếu là C++ hoặc Java, PHẢI dùng // để comment, tuyệt đối không dùng #." +
-                "\n- Code phải compile được ngay.";
+            String prompt = buildAiCodePrompt(p.getContentText(), lang, expected);
             String resp = AiService.generateContent(prompt);
             Platform.runLater(() -> {
                 if (resp.startsWith("Lỗi")) { showAlert(Alert.AlertType.ERROR, "Lỗi", resp); }
@@ -703,6 +710,32 @@ public class MainController {
                 btn.setText(origText); btn.setDisable(false);
             });
         }).start();
+    }
+
+    private String buildAiCodePrompt(String problemText, String lang, String expected) {
+        String behavior;
+        if (expected.equals("WA")) {
+            behavior = "Cố tình viết sai logic.";
+        } else if (expected.equals("TLE")) {
+            behavior = "Viết thuật toán chậm, có nguy cơ TLE.";
+        } else if (expected.equals("RE")) {
+            behavior = "Viết code gây runtime error khi chạy, ví dụ truy cập chỉ số ngoài, chia cho 0, hoặc null pointer.";
+        } else if (expected.equals("CE")) {
+            behavior = "Viết code có lỗi biên dịch ngay khi biên dịch, không cần code chạy đúng.";
+        } else {
+            behavior = "Viết thuật toán đúng và tối ưu.";
+        }
+
+        String compileReq = expected.equals("CE") ? "\n- Code phải gây lỗi biên dịch." : "\n- Code phải compile được ngay.";
+
+        return "Đề bài:\n" + problemText +
+                "\n\nViết code " + lang + " với kết quả mong muốn: " + expected + ".\n" +
+                behavior +
+                "\nYÊU CẦU BẮT BUỘC:" +
+                "\n- Chỉ trả về duy nhất MÃ NGUỒN, tuyệt đối không giải thích." +
+                "\n- KHÔNG dùng markdown headers (như # ) bên trong code." +
+                "\n- Nếu là C++ hoặc Java, PHẢI dùng // để comment, tuyệt đối không dùng #." +
+                compileReq;
     }
 
     @FXML
