@@ -55,7 +55,7 @@
                                                 <Label styleClass="section-title" text="📋 Danh sách Bài Tập" />
                                                 <TableView fx:id="tableProblems" VBox.vgrow="ALWAYS">
                                                     <columns>
-                                                        <TableColumn fx:id="colProblemId" prefWidth="40.0" text="ID" />
+                                                        <TableColumn fx:id="colProblemId" prefWidth="60.0" minWidth="50.0" text="ID" />
                                                         <TableColumn fx:id="colProblemTitle" prefWidth="150.0" text="Tên Bài Tập" />
                                                         <TableColumn fx:id="colTimeLimit" prefWidth="70.0" text="Time" />
                                                         <TableColumn fx:id="colMemoryLimit" prefWidth="70.0" text="Mem" />
@@ -88,15 +88,40 @@
                                                         <TextField fx:id="txtMemoryLimit" promptText="Memory (KB)" styleClass="input-field" HBox.hgrow="ALWAYS" />
                                                     </children>
                                                 </HBox>
-                                                <Label text="Code Checker:" styleClass="field-label" />
-                                                <TextArea fx:id="txtCheckerCode" prefHeight="100.0" promptText="Code Checker (C++/Python)..." styleClass="input-field" wrapText="true" VBox.vgrow="ALWAYS" />
-                                                <Label text="Code Validator:" styleClass="field-label" />
-                                                <TextArea fx:id="txtValidatorCode" prefHeight="100.0" promptText="Code Validator (C++/Python)..." styleClass="input-field" wrapText="true" VBox.vgrow="ALWAYS" />
+                                                <HBox spacing="12.0" VBox.vgrow="ALWAYS">
+                                                <children>
+                                                    <!-- Code Checker -->
+                                                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                                        <children>
+                                                            <Label text="Code Checker:" styleClass="field-label" />
+                                                            <TextArea fx:id="txtCheckerCode"
+                                                                    prefHeight="300.0" prefWidth="400.0"
+                                                                    promptText="Code Checker (C++/Python)..."
+                                                                    styleClass="input-field"
+                                                                    wrapText="false"
+                                                                    VBox.vgrow="ALWAYS" />
+                                                        </children>
+                                                    </VBox>
+
+                                                    <!-- Code Validator -->
+                                                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                                        <children>
+                                                            <Label text="Code Validator:" styleClass="field-label" />
+                                                            <TextArea fx:id="txtValidatorCode"
+                                                                    prefHeight="300.0" prefWidth="400.0"
+                                                                    promptText="Code Validator (C++/Python)..."
+                                                                    styleClass="input-field"
+                                                                    wrapText="false"
+                                                                    VBox.vgrow="ALWAYS" />
+                                                        </children>
+                                                    </VBox>
+                                                </children>
+                                            </HBox>
+
                                                 <HBox spacing="8.0" alignment="CENTER_LEFT">
                                                     <children>
                                                         <Button mnemonicParsing="false" onAction="#handleSaveProblem" styleClass="btn-success-sm" text="💾 Lưu" />
                                                         <Button mnemonicParsing="false" onAction="#handleAiGenerateChecker" styleClass="btn-ai" text="🤖 AI Sinh Checker" />
-                                                        <Button mnemonicParsing="false" onAction="#handleAiGenerateValidator" styleClass="btn-ai" text="🛡️ AI Sinh Validator" />
                                                         <Button mnemonicParsing="false" onAction="#handleDeleteProblem" styleClass="btn-danger-sm" text="🗑 Xóa" />
                                                     </children>
                                                 </HBox>
@@ -119,19 +144,22 @@
                             <children>
                                 <HBox spacing="12.0" AnchorPane.bottomAnchor="10.0" AnchorPane.leftAnchor="10.0" AnchorPane.rightAnchor="10.0" AnchorPane.topAnchor="10.0">
                                     <children>
-                                        <!-- LEFT: Danh sách Testcase (~1/3) -->
-                                        <VBox prefWidth="320.0" minWidth="280.0" spacing="6.0" styleClass="card">
+                                        <!-- LEFT: Danh sách Testcase (~2/3) -->
+                                        <VBox prefWidth="600.0" spacing="6.0" styleClass="card" HBox.hgrow="ALWAYS">
                                             <children>
                                                 <Label styleClass="section-title" text="📋 Danh sách Testcase" />
                                                 <TableView fx:id="tableTestcases" VBox.vgrow="ALWAYS">
                                                     <columns>
-                                                        <TableColumn fx:id="colTestcaseId" prefWidth="40.0" text="ID" />
-                                                        <TableColumn fx:id="colInput" prefWidth="120.0" text="Input" />
-                                                        <TableColumn fx:id="colOutput" prefWidth="120.0" text="Output" />
+                                                        <!-- ID rộng hơn để không bị ... -->
+                                                        <TableColumn fx:id="colTestcaseId" prefWidth="60.0" minWidth="50.0" text="ID" />
+                                                        <TableColumn fx:id="colInput" prefWidth="100.0" text="Input" />
+                                                        <TableColumn fx:id="colOutput" prefWidth="100.0" text="Output" />
                                                         <TableColumn fx:id="colIsAi" prefWidth="50.0" text="AI?" />
-                                                        <TableColumn fx:id="colExplanation" prefWidth="100.0" text="Giải thích" />
+                                                        <TableColumn fx:id="colExplanation" prefWidth="80.0" text="Giải thích" />
                                                     </columns>
-                                                    <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY" /></columnResizePolicy>
+                                                    <columnResizePolicy>
+                                                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                                                    </columnResizePolicy>
                                                 </TableView>
                                             </children>
                                             <padding>
@@ -139,15 +167,15 @@
                                             </padding>
                                         </VBox>
 
-                                        <!-- RIGHT: Thêm Testcase (~2/3) -->
-                                        <VBox spacing="8.0" styleClass="card" HBox.hgrow="ALWAYS">
+                                        <!-- RIGHT: Thêm Testcase (~1/3) -->
+                                        <VBox prefWidth="300.0" spacing="8.0" styleClass="card" HBox.hgrow="ALWAYS">
                                             <children>
                                                 <Label styleClass="section-title" text="✏️ Thêm Testcase" />
                                                 <ComboBox fx:id="cbProblemForTestcase" maxWidth="1.7976931348623157E308" promptText="Chọn bài tập..." styleClass="input-field" />
                                                 <Label text="Input Data:" styleClass="field-label" />
-                                                <TextArea fx:id="txtInputData" prefHeight="130.0" promptText="Input Data" styleClass="input-field" VBox.vgrow="ALWAYS" />
+                                                <TextArea fx:id="txtInputData" prefHeight="100.0" promptText="Input Data" styleClass="input-field" VBox.vgrow="ALWAYS" />
                                                 <Label text="Expected Output:" styleClass="field-label" />
-                                                <TextArea fx:id="txtExpectedOutput" prefHeight="130.0" promptText="Expected Output" styleClass="input-field" VBox.vgrow="ALWAYS" />
+                                                <TextArea fx:id="txtExpectedOutput" prefHeight="100.0" promptText="Expected Output" styleClass="input-field" VBox.vgrow="ALWAYS" />
                                                 <TextField fx:id="txtAiExplanation" promptText="Giải thích (nếu có)" styleClass="input-field" />
                                                 <HBox spacing="10.0" alignment="CENTER_LEFT">
                                                     <children>
@@ -187,7 +215,7 @@
                                                 <Label styleClass="section-title" text="📋 Danh sách Code &amp; Kết Quả" />
                                                 <TableView fx:id="tableSolutions" VBox.vgrow="ALWAYS">
                                                     <columns>
-                                                        <TableColumn fx:id="colSolId" prefWidth="40.0" text="ID" />
+                                                        <TableColumn fx:id="colSolId" prefWidth="60.0" minWidth="50.0" text="ID" />
                                                         <TableColumn fx:id="colSolLang" prefWidth="70.0" text="Ngôn ngữ" />
                                                         <TableColumn fx:id="colSolExpected" prefWidth="70.0" text="Kỳ vọng" />
                                                         <TableColumn fx:id="colSolActual" prefWidth="70.0" text="Thực tế" />
