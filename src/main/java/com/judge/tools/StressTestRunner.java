@@ -53,7 +53,7 @@ public class StressTestRunner {
         if (ref == null) ref = sols.get(0);
         for (ModelSolution s : sols) {
             if (s.getId() == ref.getId()) continue;
-            String ce = JudgeEngine.compileRefSolution(s.getSourceCode(), s.getLanguage());
+            String ce = JudgeEngine.compileRefSolution(s.getSourceCode(), s.getLanguage(), "cand_check");
             if (ce == null) { cand = s; break; }
         }
         if (cand == null) {
@@ -66,12 +66,12 @@ public class StressTestRunner {
         JSONArray arr = generateTestsForProblem(p, Math.min(testCount, 200));
 
         // compile
-        String e1 = JudgeEngine.compileRefSolution(ref.getSourceCode(), ref.getLanguage());
+        String e1 = JudgeEngine.compileRefSolution(ref.getSourceCode(), ref.getLanguage(), "ref");
         if (e1 != null) {
             System.out.println("Reference compile error:\n" + e1);
             return;
         }
-        String e2 = JudgeEngine.compileRefSolution(cand.getSourceCode(), cand.getLanguage());
+        String e2 = JudgeEngine.compileRefSolution(cand.getSourceCode(), cand.getLanguage(), "cand");
         if (e2 != null) {
             System.out.println("Candidate compile error:\n" + e2 + "\nTrying to continue by skipping candidate tests.");
             // cannot test candidate; exit gracefully
@@ -106,12 +106,12 @@ public class StressTestRunner {
             }
 
             long sRef = System.nanoTime();
-            String exp = JudgeEngine.executeRefSolution(ref.getLanguage(), inp, p.getTimeLimit());
+            String exp = JudgeEngine.executeRefSolution(ref.getLanguage(), inp, p.getTimeLimit(), "ref");
             long eRef = System.nanoTime();
             long refMs = (eRef - sRef) / 1_000_000;
 
             long sCand = System.nanoTime();
-            String act = JudgeEngine.executeRefSolution(cand.getLanguage(), inp, p.getTimeLimit());
+            String act = JudgeEngine.executeRefSolution(cand.getLanguage(), inp, p.getTimeLimit(), "cand");
             long eCand = System.nanoTime();
             long candMs = (eCand - sCand) / 1_000_000;
 

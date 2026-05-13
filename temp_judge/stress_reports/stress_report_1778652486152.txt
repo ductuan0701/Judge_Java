@@ -1,0 +1,5 @@
+=== STRESS TEST REPORT ===
+Bài tập: Tổng 2 chỉ số
+Đã chạy: 100 tests
+Lỗi phát hiện: 0
+

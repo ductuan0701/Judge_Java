@@ -1,0 +1,44 @@
+Stress Test Report
+Problem: Tổng 2 chỉ số (id=7)
+Reference solution id: 41 | Candidate id: 46
+Requested tests: 5
+
+--- Test #1 ---
+Type: array | Purpose: Small array
+Input:
+2
+0 1
+
+Validator REJECTED: Input không hợp lệ (exit code 4): Error: Expected 2 integers, but input ended at index 1
+
+--- Test #2 ---
+Type: array | Purpose: Small array
+Input:
+2
+1 1
+
+Validator REJECTED: Input không hợp lệ (exit code 4): Error: Expected 2 integers, but input ended at index 1
+
+--- Test #3 ---
+Type: array | Purpose: Small array
+Input:
+1
+1
+
+Validator REJECTED: Input không hợp lệ (exit code 4): Error: Expected 1 integers, but input ended at index 0
+
+--- Test #4 ---
+Type: single-int | Purpose: Single integer
+Input:
+1
+
+Validator REJECTED: Input không hợp lệ (exit code 1): Error: Failed to read n and x
+
+--- Test #5 ---
+Type: array | Purpose: Small array
+Input:
+1
+0
+
+Validator REJECTED: Input không hợp lệ (exit code 4): Error: Expected 1 integers, but input ended at index 0
+

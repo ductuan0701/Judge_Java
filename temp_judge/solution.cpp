@@ -1,5 +1,5 @@
 #include <iostream>
-#include <vector>
+#include <algorithm>
 
 using namespace std;
 
@@ -8,27 +8,20 @@ int main() {
     cin.tie(NULL);
 
     int n;
-    if (!(cin >> n)) return 0;
+    if (!(cin >> n) || n == 0) return 0;
 
-    vector<long long> a(n);
-    for (int i = 0; i < n; i++) cin >> a[i];
+    long long current_val;
+    cin >> current_val;
+    
+    long long max_so_far = current_val;
+    long long current_max = current_val;
 
-    vector<int> result_indices;
-    long long current_max = -1; // Vì A[i] luôn >= 1
-
-    // Thuật toán Greedy sai: Cứ thấy số lớn hơn là nhặt
-    for (int i = 0; i < n; i++) {
-        if (a[i] > current_max) {
-            result_indices.push_back(i + 1);
-            current_max = a[i];
-        }
+    for (int i = 1; i < n; ++i) {
+        cin >> current_val;
+        current_max = max(current_val, current_max + current_val);
+        max_so_far = max(max_so_far, current_max);
     }
 
-    cout << result_indices.size() << "\n";
-    for (int i = 0; i < result_indices.size(); i++) {
-        cout << result_indices[i] << (i == result_indices.size() - 1 ? "" : " ");
-    }
-    cout << "\n";
-
+    cout << max_so_far << "\n";
     return 0;
 }

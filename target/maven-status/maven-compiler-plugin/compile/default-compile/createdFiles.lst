@@ -1,5 +1,6 @@
 com/judge/dao/ModelSolutionDAO.class
 com/judge/models/SolutionResult.class
+com/judge/tools/PipelineTester.class
 com/judge/services/AiService.class
 com/judge/MainApp.class
 com/judge/services/JudgeEngine.class
@@ -16,4 +17,3 @@ com/judge/models/Problem.class
 com/judge/models/ModelSolution.class
 com/judge/controllers/MainController$1.class
 com/judge/database/Database.class
-com/judge/controllers/MainController$1C.class

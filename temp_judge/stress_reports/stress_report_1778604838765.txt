@@ -1,0 +1,115 @@
+Stress Test Report
+Problem: Truy Vấn Tổng Đoạn (id=5)
+Reference solution id: 32 | Candidate id: 34
+Requested tests: 5
+
+--- Test #1 ---
+Type: Large Value/Overflow | Purpose: Kiểm tra khả năng xử lý số nguyên lớn. Tổng có thể vượt quá giới hạn của kiểu dữ liệu 32-bit (int), yêu cầu dùng 64-bit (long long).
+Input:
+6 4
+1000000000 1000000000 1000000000 1000000000 1000000000 1000000000
+1 6
+1 1
+5 6
+2 4
+
+Reference Output:
+6000000000
+1000000000
+2000000000
+3000000000
+
+Candidate Output:
+1705032704
+1000000000
+2000000000
+-1294967296
+
+Mismatch detected
+
+--- Test #2 ---
+Type: Negative Numbers | Purpose: Kiểm tra tính đúng đắn khi mảng chứa các số nguyên âm và số 0.
+Input:
+10 5
+-5 -4 -3 -2 -1 0 1 2 3 4
+1 5
+6 10
+1 10
+3 3
+4 8
+
+Reference Output:
+-15
+10
+-5
+-3
+0
+
+Candidate Output:
+-15
+10
+-5
+-3
+0
+
+Match
+
+--- Test #3 ---
+Type: Extreme Alternating Values | Purpose: Kiểm tra độ chính xác khi các số cực lớn và cực nhỏ xen kẽ nhau, dễ gây sai số nếu tính toán không cẩn thận.
+Input:
+8 4
+1000000000 -1000000000 500000000 -500000000 1 -1 999999999 -999999999
+1 2
+3 4
+1 8
+7 8
+
+Reference Output:
+0
+0
+0
+0
+
+Candidate Output:
+0
+0
+0
+0
+
+Match
+
+--- Test #4 ---
+Type: Edge Case Ranges | Purpose: Kiểm tra các trường hợp biên của truy vấn: đoạn chỉ có 1 phần tử (L=R), đoạn bao phủ toàn bộ mảng (L=1, R=N).
+Input:
+7 5
+15 22 37 41 59 62 71
+1 1
+7 7
+1 7
+2 6
+3 4
+
+Reference Output:
+15
+71
+307
+221
+78
+
+Candidate Output:
+15
+71
+307
+221
+78
+
+Match
+
+--- Test #5 ---
+Type: array | Purpose: Array test including edge sizes
+Input:
+100
+37 -11 99 -42 -45 -96 -53 -9 -9 0 85 39 -49 -56 12 95 23 -70 63 64 32 78 -79 75 -7 -18 -23 99 -31 -2 -77 -41 -98 65 66 -93 -18 30 -24 38 -25 -55 3 -41 -51 46 62 32 -64 97 33 93 -98 73 38 -34 -52 19 -22 -17 -91 66 -29 -96 84 99 -92 49 -76 47 -62 -26 -94 -46 -38 -72 -93 -95 66 51 8 56 -80 92 58 -7 91 91 -21 -31 -76 38 59 -60 48 -66 -45 49 77 -62
+
+Validator REJECTED: Input không hợp lệ (exit code 1): Validator Error: Line 1 (N Q): Expected 2 numbers, but found 1.
+

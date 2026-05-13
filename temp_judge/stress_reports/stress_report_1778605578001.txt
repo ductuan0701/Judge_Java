@@ -1,0 +1,44 @@
+Stress Test Report
+Problem: Tính tổng 2 số (id=6)
+Reference solution id: 37 | Candidate id: 40
+Requested tests: 5
+
+--- Test #1 ---
+Type: array | Purpose: Small array
+Input:
+1
+0
+
+Validator REJECTED: Input không hợp lệ (exit code 1): Input Error: Expected exactly two integers on one line.
+
+--- Test #2 ---
+Type: array | Purpose: Small array
+Input:
+5
+0 0 0 0 0
+
+Validator REJECTED: Input không hợp lệ (exit code 1): Input Error: Expected exactly two integers on one line.
+
+--- Test #3 ---
+Type: single-int | Purpose: Single integer
+Input:
+6
+
+Validator REJECTED: Input không hợp lệ (exit code 1): Input Error: Expected exactly two integers on one line.
+
+--- Test #4 ---
+Type: array | Purpose: Small array
+Input:
+6
+0 0 0 0 0 0
+
+Validator REJECTED: Input không hợp lệ (exit code 1): Input Error: Expected exactly two integers on one line.
+
+--- Test #5 ---
+Type: array | Purpose: Small array
+Input:
+2
+0 0
+
+Validator REJECTED: Input không hợp lệ (exit code 1): Input Error: Expected exactly two integers on one line.
+

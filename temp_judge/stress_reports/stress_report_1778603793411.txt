@@ -1,0 +1,157 @@
+Stress Test Report
+Problem: Dãy Con Tăng Dài Nhất (id=4)
+Reference solution id: 18 | Candidate id: 31
+Requested tests: 10
+
+--- Test #1 ---
+Type: standard | Purpose: Bài toán ví dụ được cung cấp, kiểm tra trường hợp cơ bản về LIS (Longest Increasing Subsequence).
+Input:
+6
+3 1 4 2 5 3
+
+Reference Output:
+3
+2 4 6
+
+Candidate Output:
+3
+1 3 5
+
+Mismatch detected
+
+--- Test #2 ---
+Type: edge_case | Purpose: Dãy đã được sắp xếp tăng dần nghiêm ngặt. Độ dài LIS phải là N (toàn bộ dãy).
+Input:
+7
+1 2 3 4 5 6 7
+
+Reference Output:
+7
+1 2 3 4 5 6 7
+
+Candidate Output:
+7
+1 2 3 4 5 6 7
+
+Match
+
+--- Test #3 ---
+Type: edge_case | Purpose: Dãy đã được sắp xếp giảm dần. Độ dài LIS phải là 1 (chỉ chọn một cổ vật bất kỳ).
+Input:
+7
+7 6 5 4 3 2 1
+
+Reference Output:
+1
+7
+
+Candidate Output:
+1
+1
+
+Mismatch detected
+
+--- Test #4 ---
+Type: general_case | Purpose: Dãy có độ dài trung bình với các giá trị ngẫu nhiên trong một phạm vi nhỏ, xen kẽ giữa tăng và giảm.
+Input:
+15
+2 5 1 8 3 6 4 9 7 10 11 12 13 14 15
+
+Reference Output:
+10
+3 5 7 9 10 11 12 13 14 15
+
+Candidate Output:
+10
+1 2 4 8 10 11 12 13 14 15
+
+Mismatch detected
+
+--- Test #5 ---
+Type: general_case | Purpose: Dãy có độ dài trung bình với các giá trị lớn và mẫu hình lặp lại ('sóng'), kiểm tra khả năng tìm kiếm LIS trong dữ liệu có cấu trúc.
+Input:
+12
+1000 100 2000 200 3000 300 4000 400 5000 500 6000 600
+
+Reference Output:
+6
+2 4 6 8 10 12
+
+Candidate Output:
+6
+1 3 5 7 9 11
+
+Mismatch detected
+
+--- Test #6 ---
+Type: general_case | Purpose: Dãy có nhiều giá trị trùng lặp. Kiểm tra xử lý yêu cầu tăng dần nghiêm ngặt (các giá trị trùng lặp không thể đứng cạnh nhau trong LIS).
+Input:
+10
+1 1 2 3 2 4 4 5 5 6
+
+Reference Output:
+6
+2 3 4 7 9 10
+
+Candidate Output:
+6
+1 3 4 6 8 10
+
+Mismatch detected
+
+--- Test #7 ---
+Type: complex_case | Purpose: Dãy có tiền tố giảm dần dài và sau đó là sự xen kẽ giữa các giá trị lớn và nhỏ, tạo ra một LIS không dễ dàng nhận thấy.
+Input:
+20
+20 19 18 17 16 15 1 14 2 13 3 12 4 11 5 10 6 9 7 8
+
+Reference Output:
+8
+7 9 11 13 15 17 19 20
+
+Candidate Output:
+1
+1
+
+Mismatch detected
+
+--- Test #8 ---
+Type: large_n_small_range | Purpose: Dãy có số lượng phần tử N khá lớn (50 trong ví dụ này, đại diện cho N lớn hơn) và các giá trị ngẫu nhiên trong một phạm vi nhỏ (1-100), có thể có nhiều giá trị trùng lặp, kiểm tra hiệu suất của thuật toán.
+Input:
+50
+32 73 85 96 75 23 11 62 17 48 77 86 70 78 62 53 9 74 18 93 76 52 59 13 16 44 17 24 6 21 35 78 86 32 94 91 54 88 38 47 86 54 73 58 6 68 59 10 83 75
+
+Reference Output:
+12
+17 24 25 27 30 34 39 40 42 44 47 50
+
+Candidate Output:
+4
+1 2 3 4
+
+Mismatch detected
+
+--- Test #9 ---
+Type: large_n_large_range | Purpose: Dãy có số lượng phần tử N khá lớn (50) với các giá trị ngẫu nhiên trong phạm vi rộng (lên đến 10^9), kiểm tra hiệu suất và khả năng xử lý số lớn của thuật toán trên dữ liệu phân tán.
+Input:
+50
+159850650 432326759 723326786 68069695 728867562 113330691 745318536 17498767 396860361 707611099 139535384 97792613 213327318 513364491 778044733 924372959 582136113 91533606 990664971 775210940 891799738 574712066 175965416 560643960 482613998 97416715 680879482 305888251 610058988 62453857 526231976 595701614 765922379 920500732 701509170 29013233 959146039 769533345 638666352 937748805 599026402 381617488 621417539 905187123 765275685 771090333 620593741 192807357 230713504 30777520
+
+Reference Output:
+11
+4 6 11 23 28 31 32 41 43 45 46
+
+Candidate Output:
+8
+1 2 3 5 7 15 16 19
+
+Mismatch detected
+
+--- Test #10 ---
+Type: array | Purpose: Array test including edge sizes
+Input:
+100
+21836 -73763 5513 -89287 -19077 41328 -8576 -660 11643 81795 -78349 -31722 96566 -85938 63997 -8751 26016 -92918 -68854 -35244 68428 98900 21559 23404 -22757 -54341 37077 -87908 10382 -65626 47437 -85939 -70211 74661 -80355 31859 -62687 -47022 47744 32831 88267 -36253 -14676 -79110 -61704 912 18549 60549 -17541 -54181 -14705 -12566 -27302 64961 78065 53534 -32394 -42885 -59308 59285 62881 -26383 13786 4098 -30700 -93188 68236 -81814 80248 77590 -9348 -75036 3810 -89695 -56503 81775 10524 -82800 -88575 -97232 26590 21878 -95 63174 -50532 -99543 -80393 39308 58937 14546 12008 73770 29849 -15723 -9202 -65704 4436 -74793 -62407 66801
+
+Validator REJECTED: Input không hợp lệ (exit code 1): Error: A[2] is out of range [1, 1000000000]. Found A[2]=-73763
+

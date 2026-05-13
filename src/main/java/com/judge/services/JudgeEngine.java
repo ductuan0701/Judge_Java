@@ -147,14 +147,14 @@ public class JudgeEngine {
      * Chạy một testcase và trả về kết quả.
      */
     private static SolutionResult runSingleTestcase(Testcase tc, ModelSolution solution, Problem problem,
-                                                     String lang, String srcFileName, String exeName,
-                                                     boolean hasChecker, String checkerExeName, File dir) {
+                                                 String lang, String srcFileName, String exeName,
+                                                 boolean hasChecker, String checkerExeName, File dir) {
         File inFile = new File(dir, "input.txt");
         File outFile = new File(dir, "output.txt");
         File expFile = new File(dir, "expected.txt");
         File errFile = new File(dir, "error.txt");
 
-        // Xoá output cũ để tránh đọc nhầm nếu code mới crash
+        // Xoá dấu vết của lần chạy trước
         if (outFile.exists()) outFile.delete();
         if (errFile.exists()) errFile.delete();
 
@@ -162,76 +162,103 @@ public class JudgeEngine {
             Files.writeString(inFile.toPath(), tc.getInputData() == null ? "" : tc.getInputData());
             Files.writeString(expFile.toPath(), tc.getExpectedOutput() == null ? "" : tc.getExpectedOutput());
         } catch (IOException e) {
-            return new SolutionResult(0, solution.getId(), tc.getId(), "RE", 0, 0, "Lỗi hệ thống: Không thể ghi file input/expected.");
+            return new SolutionResult(0, solution.getId(), tc.getId(), "RE", 0, 0, "Lỗi hệ thống: Không thể ghi dữ liệu test.");
         }
 
         ProcessBuilder pb = new ProcessBuilder();
         pb.directory(dir);
         pb.redirectInput(inFile);
         pb.redirectOutput(outFile);
-        pb.redirectError(errFile); // Tách stderr ra riêng để phân biệt RE vs WA chính xác
+        pb.redirectError(errFile);
+
+        // 1. Xử lý giới hạn bộ nhớ
+        // Chốt chặn: Nếu bài tập chưa set RAM (bằng 0) thì mặc định cho 256MB để tránh lỗi ulimit
+        int memLimitMb = problem.getMemoryLimit() > 0 ? problem.getMemoryLimit() : 256;
+        int memLimitKb = memLimitMb * 1024;
+
+        // 2. Nhận diện Hệ điều hành
+        String osName = System.getProperty("os.name").toLowerCase();
+        boolean isMac = osName.contains("mac");
 
         if (USE_DOCKER) {
             String absDir = dir.getAbsolutePath();
             if (lang.equals("c++")) {
-                pb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "gcc:latest", "./" + exeName);
+                pb.command("docker", "run", "--rm", "-i", "-m", memLimitMb + "m", "-v", absDir + ":/app", "-w", "/app", "gcc:latest", "./" + exeName);
             } else if (lang.equals("python")) {
-                pb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "python:3.9-slim", "python3", srcFileName);
+                pb.command("docker", "run", "--rm", "-i", "-m", memLimitMb + "m", "-v", absDir + ":/app", "-w", "/app", "python:3.9-slim", "python3", srcFileName);
             } else if (lang.equals("java")) {
-                // when running in docker, try to detect class to run by scanning .class files
                 String classToRun = detectClassToRun(dir);
-                pb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "openjdk:17-slim", "java", "-cp", ".", classToRun);
+                pb.command("docker", "run", "--rm", "-i", "-m", memLimitMb + "m", "-v", absDir + ":/app", "-w", "/app", "openjdk:17-slim", "java", "-cp", ".", classToRun);
             }
         } else {
+            // Chạy trực tiếp trên máy host
             if (lang.equals("c++")) {
-                pb.command("./" + exeName);
+                if (isMac) {
+                    // Trên macOS: Bỏ qua ulimit để tránh OS chặn, đảm bảo code chạy được
+                    pb.command("./" + exeName);
+                } else {
+                    // Trên Linux (Server): Kích hoạt ulimit -v để bắt MLE
+                    pb.command("bash", "-c", "ulimit -v " + memLimitKb + " && ./" + exeName);
+                }
             } else if (lang.equals("python")) {
-                pb.command("python3", srcFileName);
+                if (isMac) {
+                    // Bỏ qua ulimit trên Mac cho Python
+                    pb.command("python3", srcFileName);
+                } else {
+                    pb.command("bash", "-c", "ulimit -v " + memLimitKb + " && python3 " + srcFileName);
+                }
             } else if (lang.equals("java")) {
+                // Java quản lý RAM qua JVM, cờ -Xmx hoạt động hoàn hảo trên MỌI hệ điều hành
                 String classToRun = detectClassToRun(dir);
-                pb.command("java", "-cp", ".", classToRun);
+                pb.command("java", "-Xmx" + memLimitMb + "m", "-cp", ".", classToRun);
             }
         }
 
         long startTime = System.currentTimeMillis();
         try {
             Process process = pb.start();
-            boolean finished = process.waitFor(problem.getTimeLimit(), TimeUnit.MILLISECONDS);
+            // Đợi tiến trình hoàn thành trong khoảng Time Limit (ms)
+            boolean finished = process.waitFor(problem.getTimeLimit(), java.util.concurrent.TimeUnit.MILLISECONDS);
             long execTime = System.currentTimeMillis() - startTime;
 
+            // Xử lý TLE (Time Limit Exceeded)
             if (!finished) {
                 process.destroyForcibly();
-                process.waitFor(500, TimeUnit.MILLISECONDS); // Chờ process thực sự tắt
-                return new SolutionResult(0, solution.getId(), tc.getId(), "TLE", problem.getTimeLimit(), 0, "Quá giới hạn thời gian.");
+                return new SolutionResult(0, solution.getId(), tc.getId(), "TLE", problem.getTimeLimit(), 0, "Quá giới hạn thời gian chạy.");
             }
 
+            // Xử lý lỗi khi kết thúc (Exit Value != 0)
             if (process.exitValue() != 0) {
-                String errorOutput = "";
-                // Đọc stderr (chứa thông báo lỗi thực sự)
-                if (errFile.exists()) {
-                    errorOutput = Files.readString(errFile.toPath()).trim();
-                    if (errorOutput.length() > 500) errorOutput = errorOutput.substring(0, 500) + "...";
+                String errorMsg = errFile.exists() ? Files.readString(errFile.toPath()).trim() : "";
+                
+                // Nhận diện lỗi MLE (Memory Limit Exceeded)
+                // exit code 139 (SegFault), 137 (SIGKILL) hoặc chữ "MemoryError" của Python
+                if (errorMsg.contains("MemoryError") || process.exitValue() == 139 || process.exitValue() == 137) {
+                    return new SolutionResult(0, solution.getId(), tc.getId(), "MLE", (int)execTime, memLimitMb, "Vượt quá giới hạn bộ nhớ cho phép.");
                 }
-                return new SolutionResult(0, solution.getId(), tc.getId(), "RE", (int)execTime, 0, 
-                    "Runtime Error (exit code " + process.exitValue() + "): " + errorOutput);
+                
+                // Các lỗi khác quy về Runtime Error (RE)
+                if (errorMsg.length() > 200) errorMsg = errorMsg.substring(0, 200) + "...";
+                return new SolutionResult(0, solution.getId(), tc.getId(), "RE", (int)execTime, 0, "Runtime Error: " + errorMsg);
             }
 
-            // Kiểm tra đáp án
+            // Nếu chạy xong bình thường, tiến hành so khớp kết quả (Judge)
             String status = judgeOutput(outFile, tc, problem, hasChecker, checkerExeName, dir);
-
-            // Nếu WA: lưu actual vs expected output để debug
-            String errorMsg = "";
+            
+            // Nếu là WA (Wrong Answer), đính kèm thêm thông tin so sánh để debug
+            String debugInfo = "";
             if (status.equals("WA")) {
-                String actualOut = outFile.exists() ? Files.readString(outFile.toPath()).trim() : "(trống)";
-                String expectedOut = (tc.getExpectedOutput() == null ? "" : tc.getExpectedOutput()).trim();
-                if (actualOut.length() > 200) actualOut = actualOut.substring(0, 200) + "...";
-                if (expectedOut.length() > 200) expectedOut = expectedOut.substring(0, 200) + "...";
-                errorMsg = "Expected: " + expectedOut + "\nActual: " + actualOut;
+                String actual = outFile.exists() ? Files.readString(outFile.toPath()).trim() : "(trống)";
+                String expected = (tc.getExpectedOutput() != null ? tc.getExpectedOutput() : "").trim();
+                if (actual.length() > 100) actual = actual.substring(0, 100) + "...";
+                if (expected.length() > 100) expected = expected.substring(0, 100) + "...";
+                debugInfo = "Đợi: " + expected + " | Nhận: " + actual;
             }
-            return new SolutionResult(0, solution.getId(), tc.getId(), status, (int)execTime, 0, errorMsg);
+
+            return new SolutionResult(0, solution.getId(), tc.getId(), status, (int)execTime, 0, debugInfo);
 
         } catch (Exception e) {
-            return new SolutionResult(0, solution.getId(), tc.getId(), "RE", 0, 0, "Lỗi hệ thống khi chạy code: " + e.getMessage());
+            return new SolutionResult(0, solution.getId(), tc.getId(), "RE", 0, 0, "Lỗi thực thi: " + e.getMessage());
         }
     }
 
@@ -295,7 +322,11 @@ public class JudgeEngine {
      * Trả về null nếu thành công, chuỗi lỗi nếu thất bại.
      */
     public static String compileRefSolution(String sourceCode, String language) {
-        File dir = new File(TEMP_DIR + File.separator + "ref_run");
+        return compileRefSolution(sourceCode, language, "ref");
+    }
+
+    public static String compileRefSolution(String sourceCode, String language, String tag) {
+        File dir = new File(TEMP_DIR + File.separator + "ref_run" + File.separator + tag);
         if (!dir.exists()) dir.mkdirs();
 
         String lang = language.toLowerCase();
@@ -318,12 +349,12 @@ public class JudgeEngine {
         // ----------------------------
 
         String srcFileName;
-        String exeName = "ref_solution";
+        String exeName = tag + "_solution";
 
         if (lang.equals("c++")) {
-            srcFileName = "ref_solution.cpp";
+            srcFileName = tag + "_solution.cpp";
         } else if (lang.equals("python")) {
-            srcFileName = "ref_solution.py";
+            srcFileName = tag + "_solution.py";
         } else if (lang.equals("java")) {
             // detect public class name in reference source
             String className = "RefMain";
@@ -360,13 +391,17 @@ public class JudgeEngine {
      * @return Output nếu thành công, hoặc chuỗi bắt đầu bằng "ERROR:" nếu thất bại
      */
     public static String executeRefSolution(String language, String inputData, int timeLimit) {
-        File dir = new File(TEMP_DIR + File.separator + "ref_run");
-        String lang = language.toLowerCase();
-        String srcFileName = lang.equals("c++") ? "ref_solution.cpp" : lang.equals("python") ? "ref_solution.py" : null;
-        String exeName = "ref_solution";
+        return executeRefSolution(language, inputData, timeLimit, "ref");
+    }
 
-        File inFile = new File(dir, "ref_input.txt");
-        File outFile = new File(dir, "ref_output.txt");
+    public static String executeRefSolution(String language, String inputData, int timeLimit, String tag) {
+        File dir = new File(TEMP_DIR + File.separator + "ref_run" + File.separator + tag);
+        String lang = language.toLowerCase();
+        String srcFileName = lang.equals("c++") ? tag + "_solution.cpp" : lang.equals("python") ? tag + "_solution.py" : null;
+        String exeName = tag + "_solution";
+
+        File inFile = new File(dir, tag + "_input.txt");
+        File outFile = new File(dir, tag + "_output.txt");
         if (outFile.exists()) outFile.delete();
 
         try {
