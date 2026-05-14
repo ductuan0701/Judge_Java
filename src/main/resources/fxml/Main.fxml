@@ -24,7 +24,7 @@
     <top>
         <HBox alignment="CENTER_LEFT" prefHeight="50.0" styleClass="header" BorderPane.alignment="CENTER">
             <children>
-                <Label styleClass="header-title" text="AI Online Judge System (ICPC/IOI)" />
+                <Label styleClass="header-title" text="AI Online Judge System (ICPC/IOI) - V2" />
                 <HBox alignment="CENTER_RIGHT" spacing="10.0" HBox.hgrow="ALWAYS">
                     <children>
                         <Button fx:id="btnConnectDb" mnemonicParsing="false" onAction="#handleConnectDb" styleClass="btn-compact" text="Kết nối Database" />
@@ -89,39 +89,38 @@
                                                     </children>
                                                 </HBox>
                                                 <HBox spacing="12.0" VBox.vgrow="ALWAYS">
-                                                <children>
-                                                    <!-- Code Checker -->
-                                                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-                                                        <children>
-                                                            <Label text="Code Checker:" styleClass="field-label" />
-                                                            <TextArea fx:id="txtCheckerCode"
-                                                                    prefHeight="300.0" prefWidth="400.0"
-                                                                    promptText="Code Checker (C++/Python)..."
-                                                                    styleClass="input-field"
-                                                                    wrapText="false"
-                                                                    VBox.vgrow="ALWAYS" />
-                                                        </children>
-                                                    </VBox>
+                                                    <children>
+                                                        <!-- Code Checker -->
+                                                        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                                            <children>
+                                                                <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                                                    <children>
+                                                                        <Label styleClass="field-label" text="Code Checker:" />
+                                                                        <Button mnemonicParsing="false" onAction="#handleAiGenerateChecker" styleClass="btn-ai" text="🤖 AI Checker" />
+                                                                    </children>
+                                                                </HBox>
+                                                                <TextArea fx:id="txtCheckerCode" prefHeight="300.0" prefWidth="400.0" promptText="Code Checker (C++/Python)..." styleClass="input-field" wrapText="false" VBox.vgrow="ALWAYS" />
+                                                            </children>
+                                                        </VBox>
 
-                                                    <!-- Code Validator -->
-                                                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-                                                        <children>
-                                                            <Label text="Code Validator:" styleClass="field-label" />
-                                                            <TextArea fx:id="txtValidatorCode"
-                                                                    prefHeight="300.0" prefWidth="400.0"
-                                                                    promptText="Code Validator (C++/Python)..."
-                                                                    styleClass="input-field"
-                                                                    wrapText="false"
-                                                                    VBox.vgrow="ALWAYS" />
-                                                        </children>
-                                                    </VBox>
-                                                </children>
-                                            </HBox>
+                                                        <!-- Code Validator -->
+                                                        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                                            <children>
+                                                                <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                                                    <children>
+                                                                        <Label styleClass="field-label" text="Code Validator:" />
+                                                                        <Button mnemonicParsing="false" onAction="#handleAiGenerateValidator" styleClass="btn-ai" text="🛡️ AI Validator" />
+                                                                    </children>
+                                                                </HBox>
+                                                                <TextArea fx:id="txtValidatorCode" prefHeight="300.0" prefWidth="400.0" promptText="Code Validator (C++/Python)..." styleClass="input-field" wrapText="false" VBox.vgrow="ALWAYS" />
+                                                            </children>
+                                                        </VBox>
+                                                    </children>
+                                                </HBox>
 
-                                                <HBox spacing="8.0" alignment="CENTER_LEFT">
+                                                <HBox alignment="CENTER_LEFT" spacing="8.0">
                                                     <children>
                                                         <Button mnemonicParsing="false" onAction="#handleSaveProblem" styleClass="btn-success-sm" text="💾 Lưu" />
-                                                        <Button mnemonicParsing="false" onAction="#handleAiGenerateChecker" styleClass="btn-ai" text="🤖 AI Sinh Checker" />
                                                         <Button mnemonicParsing="false" onAction="#handleDeleteProblem" styleClass="btn-danger-sm" text="🗑 Xóa" />
                                                     </children>
                                                 </HBox>
