@@ -1,4 +1,17 @@
--- 1. Tạo bảng CHA trước (Không tham chiếu ai cả)
+-- =========================================================================
+-- 0. KHỞI TẠO CƠ SỞ DỮ LIỆU
+-- =========================================================================
+-- Tạo database nếu chưa tồn tại với cấu hình hỗ trợ đa ngôn ngữ và ký tự đặc biệt
+CREATE DATABASE IF NOT EXISTS judge_db 
+CHARACTER SET utf8mb4 
+COLLATE utf8mb4_unicode_ci;
+
+-- Chỉ định sử dụng database này cho toàn bộ các lệnh tạo bảng phía dưới
+USE judge_db;
+
+-- =========================================================================
+-- 1. TẠO BẢNG CHA: Problems
+-- =========================================================================
 CREATE TABLE IF NOT EXISTS Problems (
     id INT AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
@@ -16,7 +29,9 @@ CREATE TABLE IF NOT EXISTS Problems (
     INDEX (deleted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 2. Tạo bảng CON của Problems
+-- =========================================================================
+-- 2. TẠO BẢNG CON: Testcases (Tham chiếu đến Problems)
+-- =========================================================================
 CREATE TABLE IF NOT EXISTS Testcases (
     id INT AUTO_INCREMENT PRIMARY KEY,
     problem_id INT NOT NULL,
@@ -31,7 +46,9 @@ CREATE TABLE IF NOT EXISTS Testcases (
     INDEX (deleted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 3. Tạo bảng CON của Problems (Bảng này phải có trước SolutionResults)
+-- =========================================================================
+-- 3. TẠO BẢNG CON: ModelSolutions (Tham chiếu đến Problems)
+-- =========================================================================
 CREATE TABLE IF NOT EXISTS ModelSolutions (
     id INT AUTO_INCREMENT PRIMARY KEY,
     problem_id INT NOT NULL,
@@ -47,7 +64,9 @@ CREATE TABLE IF NOT EXISTS ModelSolutions (
     INDEX (deleted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 4. Cuối cùng mới tạo bảng CHÁU (Tham chiếu tới cả Testcases và ModelSolutions)
+-- =========================================================================
+-- 4. TẠO BẢNG CHÁU: SolutionResults (Tham chiếu song song ModelSolutions và Testcases)
+-- =========================================================================
 CREATE TABLE IF NOT EXISTS SolutionResults (
     id INT AUTO_INCREMENT PRIMARY KEY,
     solution_id INT NOT NULL,

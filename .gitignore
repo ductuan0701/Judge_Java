@@ -8,3 +8,10 @@
 .idea/
 *.iml
 .vscode/
+
+# OS files
+.DS_Store
+
+# Runtime temp files
+/temp_judge/
+FETCH_HEAD
