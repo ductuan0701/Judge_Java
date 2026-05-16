@@ -1,5 +1,4 @@
 package com.judge.tools;
-
 import com.judge.dao.ModelSolutionDAO;
 import com.judge.dao.ProblemDAO;
 import com.judge.dao.TestcaseDAO;
@@ -7,15 +6,12 @@ import com.judge.models.ModelSolution;
 import com.judge.models.Problem;
 import com.judge.models.Testcase;
 import com.judge.services.JudgeEngine;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
-
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
-
 public class StressTestRunner {
     public static void main(String[] args) throws Exception {
         ProblemDAO problemDAO = new ProblemDAO();
@@ -26,28 +22,24 @@ public class StressTestRunner {
             System.out.println("No problems in DB.");
             return;
         }
-
         Problem p = null;
         int testCount = 50;
         if (args != null && args.length > 0) {
             try {
                 int pid = Integer.parseInt(args[0]);
                 for (Problem pp : all) if (pp.getId() == pid) { p = pp; break; }
-            } catch (Exception ex) { /* ignore */ }
+            } catch (Exception ex) {  }
         }
         if (p == null) p = all.get(0);
         if (args != null && args.length > 1) {
             try { testCount = Math.max(1, Integer.parseInt(args[1])); } catch (Exception ex) { testCount = 50; }
         }
-
         System.out.println("Using problem: " + p.getTitle() + " (id=" + p.getId() + ")");
-
         List<ModelSolution> sols = solutionDAO.getSolutionsByProblemId(p.getId());
         if (sols.isEmpty()) {
             System.out.println("No solutions for problem.");
             return;
         }
-        // find reference (first AC) and a candidate different from it that compiles
         ModelSolution ref = null; ModelSolution cand = null;
         for (ModelSolution s : sols) if ("AC".equalsIgnoreCase(s.getExpectedVerdict())) { ref = s; break; }
         if (ref == null) ref = sols.get(0);
@@ -61,11 +53,7 @@ public class StressTestRunner {
             return;
         }
         System.out.println("Ref id=" + ref.getId() + ", Cand id=" + cand.getId());
-
-        // Generate tests based on problem constraints (smart fallback)
         JSONArray arr = generateTestsForProblem(p, Math.min(testCount, 200));
-
-        // compile
         String e1 = JudgeEngine.compileRefSolution(ref.getSourceCode(), ref.getLanguage(), "ref");
         if (e1 != null) {
             System.out.println("Reference compile error:\n" + e1);
@@ -74,23 +62,19 @@ public class StressTestRunner {
         String e2 = JudgeEngine.compileRefSolution(cand.getSourceCode(), cand.getLanguage(), "cand");
         if (e2 != null) {
             System.out.println("Candidate compile error:\n" + e2 + "\nTrying to continue by skipping candidate tests.");
-            // cannot test candidate; exit gracefully
             return;
         }
-
         String valCompileErr = JudgeEngine.compileValidator(p.getValidatorCode(), p.getValidatorLanguage());
         if (valCompileErr != null) {
             System.out.println("Validator compile error:\n" + valCompileErr);
             return;
         }
-
         List<JSONObject> failures = new ArrayList<>();
         StringBuilder detailedReport = new StringBuilder();
         detailedReport.append("Stress Test Detailed Report\n");
         detailedReport.append("Problem: ").append(p.getTitle()).append(" (id=").append(p.getId()).append(")\n");
         detailedReport.append("Ref id: ").append(ref.getId()).append(" | Cand id: ").append(cand.getId()).append("\n");
         detailedReport.append("Tests requested: ").append(arr.length()).append("\n\n");
-
         int ran = 0; int rejectedByValidator = 0;
         for (int i = 0; i < arr.length(); i++) {
             JSONObject t = arr.getJSONObject(i);
@@ -100,30 +84,25 @@ public class StressTestRunner {
             detailedReport.append("--- Test #").append(ran).append(" ---\n");
             detailedReport.append("Type: ").append(type).append(" | Purpose: ").append(purpose).append("\n");
             detailedReport.append("Input:\n").append(inp).append("\n");
-
             String validatorMsg = null;
             if (p.getValidatorCode() != null && !p.getValidatorCode().trim().isEmpty()) {
                 validatorMsg = JudgeEngine.executeValidator(p.getValidatorLanguage(), inp);
                 if (validatorMsg != null) {
                     detailedReport.append("Validator REJECTED: ").append(validatorMsg).append("\n\n");
                     rejectedByValidator++;
-                    continue; // skip invalid inputs
+                    continue; 
                 }
             }
-
             long sRef = System.nanoTime();
             String exp = JudgeEngine.executeRefSolution(ref.getLanguage(), inp, p.getTimeLimit(), "ref");
             long eRef = System.nanoTime();
             long refMs = (eRef - sRef) / 1_000_000;
-
             long sCand = System.nanoTime();
             String act = JudgeEngine.executeRefSolution(cand.getLanguage(), inp, p.getTimeLimit(), "cand");
             long eCand = System.nanoTime();
             long candMs = (eCand - sCand) / 1_000_000;
-
             detailedReport.append("Reference Output (" + refMs + " ms):\n").append(exp).append("\n");
             detailedReport.append("Candidate Output (" + candMs + " ms):\n").append(act).append("\n");
-
             boolean fail = false;
             if (exp.startsWith("ERROR:")) {
                 detailedReport.append("Reference ERROR: ").append(exp).append("\n"); fail = true;
@@ -135,7 +114,6 @@ public class StressTestRunner {
                 detailedReport.append("Mismatch detected.\n"); fail = true;
             }
             detailedReport.append("\n");
-
             if (fail) {
                 JSONObject failj = new JSONObject();
                 failj.put("input", inp);
@@ -146,8 +124,6 @@ public class StressTestRunner {
                 failures.add(failj);
             }
         }
-
-
         System.out.println("Failures: " + failures.size());
         if (!failures.isEmpty()) {
             int added = 0;
@@ -159,8 +135,6 @@ public class StressTestRunner {
             detailedReport.append("Saved ").append(added).append(" failing testcases to DB.\n");
             System.out.println("Saved " + added + " failing testcases to DB.");
         }
-
-        // write detailed report
         String reportDir = System.getProperty("user.dir") + "/temp_judge/stress_reports";
         Files.createDirectories(Paths.get(reportDir));
         String path = reportDir + "/stress_runner_" + System.currentTimeMillis() + ".txt";
@@ -170,15 +144,12 @@ public class StressTestRunner {
         detailedReport.append("Failures recorded: ").append(failures.size()).append("\n");
         Files.writeString(Paths.get(path), detailedReport.toString());
         System.out.println("Report written to: " + path);
-        // Close DB pool
         com.judge.database.Database.close();
     }
-
     private static JSONArray generateTestsForProblem(Problem p, int count) {
         JSONArray arr = new JSONArray();
         java.util.Random rnd = new java.util.Random();
         String text = p == null ? "" : (p.getContentText() == null ? "" : p.getContentText());
-
         int maxN = 100; int maxVal = 1000; int maxStr = 100;
         boolean isArray = false, isMatrix = false, isFloat = false, isPair = false, isString = false;
         String lower = text.toLowerCase();
@@ -192,24 +163,19 @@ public class StressTestRunner {
                 || lower.contains("s và t") || lower.contains("hai chuỗi") || lower.contains("chuỗi s") || lower.contains("chuỗi t") || (lower.contains("chuỗi") && lower.contains(" t"))) {
             needTwoStrings = true;
         }
-
         try {
             java.util.regex.Pattern p1 = java.util.regex.Pattern.compile("n\\s*(<=|<|≤)\\s*([0-9eE\\^\\+\\-]+)");
             java.util.regex.Matcher m1 = p1.matcher(text);
             if (m1.find()) maxN = Math.min(parseNumApprox(m1.group(2)), 1000000);
-
             java.util.regex.Pattern p2 = java.util.regex.Pattern.compile("(<=|≤)\\s*([0-9eE\\^\\+\\-]+)");
             java.util.regex.Matcher m2 = p2.matcher(text);
             if (m2.find()) maxVal = Math.min(parseNumApprox(m2.group(2)), 1000000000);
-
             java.util.regex.Pattern p3 = java.util.regex.Pattern.compile("(len\\(|length|\\|s\\|)\\s*[^\\)]*?(<=|≤)\\s*([0-9]+)");
             java.util.regex.Matcher m3 = p3.matcher(text);
             if (m3.find()) maxStr = Math.min(Integer.parseInt(m3.group(3)), 100000);
         } catch (Exception ex) { }
-
         int smallN = Math.max(1, Math.min(20, maxN));
         int bigN = Math.min(maxN, Math.max(50, Math.min(1000, maxN)));
-
         for (int i = 0; i < count; i++) {
             JSONObject o = new JSONObject();
             String inp = ""; String type = "auto"; String purpose = "fallback";
@@ -250,7 +216,6 @@ public class StressTestRunner {
         }
         return arr;
     }
-
     private static int parseNumApprox(String s) {
         if (s == null) return 100;
         s = s.replaceAll("\\s+", "");

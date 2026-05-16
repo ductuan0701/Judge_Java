@@ -1,14 +1,10 @@
 package com.judge.dao;
-
 import com.judge.database.Database;
 import com.judge.models.Problem;
-
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
-
 public class ProblemDAO {
-
     public List<Problem> getAllProblems() {
         List<Problem> problems = new ArrayList<>();
         String sql = "SELECT * FROM Problems WHERE deleted_at IS NULL";
@@ -23,7 +19,6 @@ public class ProblemDAO {
         }
         return problems;
     }
-
     public Problem getProblemById(int id) {
         String sql = "SELECT * FROM Problems WHERE id = ? AND deleted_at IS NULL";
         try (Connection conn = Database.getConnection();
@@ -39,7 +34,6 @@ public class ProblemDAO {
         }
         return null;
     }
-
     public boolean addProblem(Problem problem) {
         String sql = "INSERT INTO Problems (title, content_text, image_url, image_data, time_limit, memory_limit, checker_code, checker_language, validator_code, validator_language) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = Database.getConnection();
@@ -59,7 +53,6 @@ public class ProblemDAO {
         }
         return false;
     }
-
     public boolean updateProblem(Problem problem) {
         String sql = "UPDATE Problems SET title=?, content_text=?, image_url=?, image_data=?, time_limit=?, memory_limit=?, checker_code=?, checker_language=?, validator_code=?, validator_language=? WHERE id=? AND deleted_at IS NULL";
         try (Connection conn = Database.getConnection();
@@ -72,9 +65,7 @@ public class ProblemDAO {
         }
         return false;
     }
-
     public boolean deleteProblem(int id) {
-        // Soft-delete: set deleted_at timestamp
         String sql = "UPDATE Problems SET deleted_at = NOW() WHERE id = ?";
         try (Connection conn = Database.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -85,7 +76,6 @@ public class ProblemDAO {
         }
         return false;
     }
-
     private void setProblemParameters(PreparedStatement pstmt, Problem problem) throws SQLException {
         pstmt.setString(1, problem.getTitle());
         pstmt.setString(2, problem.getContentText());
@@ -102,7 +92,6 @@ public class ProblemDAO {
         pstmt.setString(9, problem.getValidatorCode());
         pstmt.setString(10, problem.getValidatorLanguage());
     }
-
     private Problem mapResultSetToProblem(ResultSet rs) throws SQLException {
         Problem p = new Problem(
                 rs.getInt("id"),
@@ -119,7 +108,6 @@ public class ProblemDAO {
         try {
             p.setImageData(rs.getBytes("image_data"));
         } catch (SQLException e) {
-            // Column may not exist yet in older schema
         }
         return p;
     }

@@ -1,5 +1,4 @@
 package com.judge.controllers;
-
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.nio.file.Files;
@@ -7,9 +6,7 @@ import java.nio.file.Paths;
 import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.List;
-
 import org.json.JSONObject;
-
 import com.judge.dao.ModelSolutionDAO;
 import com.judge.dao.ProblemDAO;
 import com.judge.dao.TestcaseDAO;
@@ -20,7 +17,6 @@ import com.judge.models.SolutionResult;
 import com.judge.models.Testcase;
 import com.judge.services.AiService;
 import com.judge.services.JudgeEngine;
-
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -46,15 +42,11 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.util.StringConverter;
-
 public class MainController {
-
     @FXML private Button btnConnectDb;
     private ProblemDAO problemDAO = new ProblemDAO();
     private TestcaseDAO testcaseDAO = new TestcaseDAO();
     private ModelSolutionDAO solutionDAO = new ModelSolutionDAO();
-
-    // --- TAB 1 ---
     @FXML private TextField txtProblemTitle;
     @FXML private TextArea txtProblemContent;
     @FXML private TextField txtImageUrl;
@@ -70,8 +62,6 @@ public class MainController {
     private ObservableList<Problem> problemList = FXCollections.observableArrayList();
     private byte[] selectedImageData;
     private String selectedImageMimeType;
-
-    // --- TAB 2 ---
     @FXML private ComboBox<Problem> cbProblemForTestcase;
     @FXML private TextArea txtInputData;
     @FXML private TextArea txtExpectedOutput;
@@ -85,8 +75,6 @@ public class MainController {
     @FXML private TableColumn<Testcase, Boolean> colIsAi;
     @FXML private TableColumn<Testcase, String> colExplanation;
     private ObservableList<Testcase> testcaseList = FXCollections.observableArrayList();
-
-    // --- TAB 3 ---
     @FXML private ComboBox<Problem> cbProblemForSolution;
     @FXML private ComboBox<String> cbLanguage;
     @FXML private ComboBox<String> cbExpectedVerdict;
@@ -97,14 +85,12 @@ public class MainController {
     @FXML private TableColumn<ModelSolution, String> colSolExpected;
     @FXML private TableColumn<ModelSolution, String> colSolActual;
     private ObservableList<ModelSolution> solutionList = FXCollections.observableArrayList();
-
     @FXML
     public void initialize() {
         setupProblemTable();
         setupTestcaseTable();
         setupSolutionTable();
         setupComboBoxes();
-
         Connection conn = Database.getConnection();
         if (conn != null) {
             btnConnectDb.setText("✅ Đã kết nối DB");
@@ -116,7 +102,6 @@ public class MainController {
             btnConnectDb.setStyle("-fx-background-color: #F44336;");
         }
     }
-
     @FXML
     void handleConnectDb(ActionEvent event) {
         Connection conn = Database.getConnection();
@@ -129,8 +114,6 @@ public class MainController {
             showAlert(Alert.AlertType.ERROR, "Lỗi", "Không thể kết nối CSDL.");
         }
     }
-
-    // ==================== TAB 1 ====================
     private void setupProblemTable() {
         colProblemId.setCellFactory(column -> new TableCell<Problem, Integer>() {
             @Override
@@ -162,7 +145,6 @@ public class MainController {
             }
         });
     }
-
     private void loadProblems() {
         if (Database.getConnection() == null) return;
         problemList.clear();
@@ -170,7 +152,6 @@ public class MainController {
         cbProblemForTestcase.setItems(problemList);
         cbProblemForSolution.setItems(problemList);
     }
-
     @FXML
     void handleSaveProblem(ActionEvent event) {
         if (txtProblemTitle.getText().isEmpty()) {
@@ -183,7 +164,6 @@ public class MainController {
         String cl = (cc != null && !cc.trim().isEmpty()) ? ((cc.contains("import ") || cc.contains("def ") || cc.contains("print(")) ? "Python" : "C++") : "";
         String vc = txtValidatorCode.getText();
         String vl = (vc != null && !vc.trim().isEmpty()) ? ((vc.contains("import ") || vc.contains("def ") || vc.contains("print(")) ? "Python" : "C++") : "";
-
         Problem selected = tableProblems.getSelectionModel().getSelectedItem();
         if (selected != null) {
             selected.setTitle(txtProblemTitle.getText());
@@ -220,7 +200,6 @@ public class MainController {
             } catch (Exception ex) {
                 showAlert(Alert.AlertType.ERROR, "Lỗi", "Không thể kiểm tra compile: " + ex.getMessage());
             }
-
             Problem p = new Problem(0, txtProblemTitle.getText(), txtProblemContent.getText(), txtImageUrl.getText(), selectedImageData, tl, ml, cc, cl, vc, vl);
             if (problemDAO.addProblem(p)) {
                 showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đã thêm bài tập!");
@@ -228,7 +207,6 @@ public class MainController {
             }
         }
     }
-
     @FXML
     void handleDeleteProblem(ActionEvent event) {
         Problem selected = tableProblems.getSelectionModel().getSelectedItem();
@@ -245,7 +223,6 @@ public class MainController {
             }
         }
     }
-
     private void clearProblemForm() {
         txtProblemTitle.clear(); txtProblemContent.clear(); txtImageUrl.clear();
         txtTimeLimit.clear(); txtMemoryLimit.clear(); txtCheckerCode.clear();
@@ -254,7 +231,6 @@ public class MainController {
         selectedImageMimeType = null;
         tableProblems.getSelectionModel().clearSelection();
     }
-
     @FXML
     void handleChooseImage(ActionEvent event) {
         FileChooser fileChooser = new FileChooser();
@@ -275,7 +251,6 @@ public class MainController {
             }
         }
     }
-
     @FXML
     void handleViewImage(ActionEvent event) {
         byte[] imgData = selectedImageData;
@@ -298,11 +273,9 @@ public class MainController {
             imageView.setPreserveRatio(true);
             imageView.setFitWidth(600);
             imageView.setFitHeight(500);
-
             ScrollPane scrollPane = new ScrollPane(imageView);
             scrollPane.setFitToWidth(true);
             scrollPane.setPrefSize(620, 520);
-
             Dialog<Void> dialog = new Dialog<>();
             dialog.setTitle("Xem ảnh đề bài");
             dialog.setHeaderText(txtImageUrl.getText());
@@ -314,7 +287,6 @@ public class MainController {
             showAlert(Alert.AlertType.ERROR, "Lỗi", "Không thể hiển thị ảnh: " + e.getMessage());
         }
     }
-
     @FXML
     void handleAiGenerateChecker(ActionEvent event) {
         if (txtProblemContent.getText().isEmpty()) {
@@ -324,10 +296,8 @@ public class MainController {
         Button btn = (Button) event.getSource();
         String origText = btn.getText();
         btn.setText("Đang sinh..."); btn.setDisable(true);
-
         final byte[] imgData = selectedImageData;
         final String imgMime = selectedImageMimeType;
-
         new Thread(() -> {
             String prompt = "Đề bài:\n" + txtProblemContent.getText() +
                 "\n\nBạn là chuyên gia viết Custom Checker (Trọng tài) cho các bài thi competitive programming (ICPC/IOI)." +
@@ -347,7 +317,6 @@ public class MainController {
                 "\n  + Để báo bài sai (WA): Trả về exit code khác 0 (Ví dụ C++: return 1; Python: sys.exit(1))." +
                 "\n\nNếu có ảnh đính kèm, hãy phân tích ảnh để hiểu thêm đề bài." +
                 "\n\nCHỈ TRẢ VỀ DUY NHẤT MÃ NGUỒN, không dùng markdown, không giải thích.";
-
             String resp;
             if (imgData != null && imgData.length > 0 && imgMime != null) {
                 resp = AiService.generateContentWithImage(prompt, imgData, imgMime);
@@ -374,7 +343,6 @@ public class MainController {
             });
         }).start();
     }
-
     @FXML
     void handleAiGenerateValidator(ActionEvent event) {
         if (txtProblemContent.getText().isEmpty()) {
@@ -384,10 +352,8 @@ public class MainController {
         Button btn = (Button) event.getSource();
         String origText = btn.getText();
         btn.setText("Đang sinh..."); btn.setDisable(true);
-
         final byte[] imgData = selectedImageData;
         final String imgMime = selectedImageMimeType;
-
         new Thread(() -> {
             String prompt = "Đề bài:\n" + txtProblemContent.getText() +
                 "\n\nBạn là chuyên gia viết Validator (Chương trình kiểm tra dữ liệu đầu vào) cho các kỳ thi ICPC/IOI." +
@@ -403,7 +369,6 @@ public class MainController {
                 "\n- Code phải hoàn chỉnh, có include/import đầy đủ và compile/run được ngay." +
                 "\n\nNếu có ảnh đính kèm, hãy phân tích ảnh để hiểu thêm các giới hạn (constraints)." +
                 "\n\nCHỈ TRẢ VỀ DUY NHẤT MÃ NGUỒN, không dùng markdown, không giải thích.";
-
             String resp;
             if (imgData != null && imgData.length > 0 && imgMime != null) {
                 resp = AiService.generateContentWithImage(prompt, imgData, imgMime);
@@ -430,7 +395,6 @@ public class MainController {
             });
         }).start();
     }
-
     private String guessImageMimeType(String filename) {
         if (filename == null) return "image/png";
         String lower = filename.toLowerCase();
@@ -440,8 +404,6 @@ public class MainController {
         if (lower.endsWith(".webp")) return "image/webp";
         return "image/png";
     }
-
-    // ==================== TAB 2 ====================
     private void setupTestcaseTable() {
         colTestcaseId.setCellFactory(column -> new TableCell<Testcase, Integer>() {
             @Override
@@ -473,12 +435,10 @@ public class MainController {
             }
         });
     }
-
     private void loadTestcases(int pid) {
         testcaseList.clear();
         testcaseList.addAll(testcaseDAO.getTestcasesByProblemId(pid));
     }
-
     @FXML
     void handleSaveTestcase(ActionEvent event) {
         Problem p = cbProblemForTestcase.getSelectionModel().getSelectedItem();
@@ -487,7 +447,6 @@ public class MainController {
                 chkIsHidden.isSelected(), chkIsAiGenerated.isSelected(), txtAiExplanation.getText());
         if (testcaseDAO.addTestcase(tc)) { loadTestcases(p.getId()); }
     }
-
     @FXML
     void handleDeleteTestcase(ActionEvent event) {
         Testcase sel = tableTestcases.getSelectionModel().getSelectedItem();
@@ -497,18 +456,15 @@ public class MainController {
             if (p != null) loadTestcases(p.getId());
         }
     }
-
     @FXML
     void handleGenerateAiTestcase(ActionEvent event) {
         Problem p = cbProblemForTestcase.getSelectionModel().getSelectedItem();
         if (p == null) { showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Chọn bài tập trước."); return; }
         ModelSolution refSol = solutionDAO.getACSolutionByProblemId(p.getId());
         if (refSol == null) { showAlert(Alert.AlertType.ERROR, "Lỗi", "Cần có ít nhất 1 Code Chuẩn (AC) ở Tab 3 trước khi sinh testcase."); return; }
-
         Button btn = (Button) event.getSource();
         String origText = btn.getText();
         btn.setText("Đang sinh..."); btn.setDisable(true);
-
         new Thread(() -> {
             String prompt = 
                 "Đề bài:\n" + p.getContentText() +
@@ -521,9 +477,7 @@ public class MainController {
                 "\n- Script CHỈ in ra duy nhất input data ra chuẩn đầu ra (stdout), các giá trị cách nhau bằng khoảng trắng hoặc dấu xuống dòng theo đúng định dạng đề bài." +
                 "\n- Không in thêm bất kỳ chuỗi văn bản, chú thích hay log nào khác ra stdout." +
                 "\n\nCHỈ TRẢ VỀ MÃ NGUỒN PYTHON (không dùng markdown code blocks, không giải thích).";
-
             String resp = AiService.generateContent(prompt);
-            
             if (resp.startsWith("Lỗi")) {
                 Platform.runLater(() -> {
                     showAlert(Alert.AlertType.ERROR, "Lỗi AI", resp);
@@ -531,7 +485,6 @@ public class MainController {
                 });
                 return;
             }
-
             String genCode = resp;
             int si = genCode.indexOf("```"); 
             if (si >= 0) { 
@@ -542,7 +495,6 @@ public class MainController {
                 } 
             }
             genCode = genCode.trim();
-
             String compErr = JudgeEngine.compileRefSolution(refSol.getSourceCode(), refSol.getLanguage());
             if (compErr != null) { 
                 Platform.runLater(() -> { 
@@ -551,7 +503,6 @@ public class MainController {
                 }); 
                 return; 
             }
-
             String valCompileErr = JudgeEngine.compileValidator(p.getValidatorCode(), p.getValidatorLanguage());
             if (valCompileErr != null) {
                 Platform.runLater(() -> { 
@@ -560,34 +511,28 @@ public class MainController {
                 }); 
                 return; 
             }
-
             try {
                 String tempDir = System.getProperty("user.dir") + File.separator + "temp_judge";
                 File dir = new File(tempDir);
                 if (!dir.exists()) dir.mkdirs();
                 File genFile = new File(dir, "generator.py");
                 Files.writeString(genFile.toPath(), genCode);
-
                 int targetTests = 50;
                 int ok = 0;
                 StringBuilder errs = new StringBuilder();
                 String[] testTypes = {"edge", "edge", "max", "max", "max", "random"}; 
-
                 for (int i = 0; i < targetTests; i++) {
                     String type = testTypes[i % testTypes.length];
                     ProcessBuilder pb = new ProcessBuilder("python3", "generator.py", type);
                     pb.directory(dir);
                     Process pProc = pb.start();
-                    
                     String inp = new String(pProc.getInputStream().readAllBytes()).trim();
                     pProc.waitFor(5, java.util.concurrent.TimeUnit.SECONDS);
-
                     if (inp.isEmpty()) {
                         errs.append("Lần ").append(i+1).append(": Generator trả về rỗng.\n");
                         continue;
                     }
                     if (!inp.endsWith("\n")) inp += "\n";
-
                     if (p.getValidatorCode() != null && !p.getValidatorCode().trim().isEmpty()) {
                         String valErr = JudgeEngine.executeValidator(p.getValidatorLanguage(), inp);
                         if (valErr != null) {
@@ -595,23 +540,19 @@ public class MainController {
                             continue;
                         }
                     }
-
                     String expOut = JudgeEngine.executeRefSolution(refSol.getLanguage(), inp, p.getTimeLimit());
                     if (expOut.startsWith("ERROR:")) { 
                         errs.append("Lần ").append(i+1).append(" (Ref Sol Error): ").append(expOut).append("\n"); 
                         continue; 
                     }
-
                     String explanation = "[AI Generator] Type: " + type;
                     Testcase tc = new Testcase(0, p.getId(), inp, expOut, true, true, explanation);
                     if (testcaseDAO.addTestcase(tc)) {
                         ok++;
                     }
                 }
-
                 final int fOk = ok; 
                 final String fErr = errs.toString();
-                
                 Platform.runLater(() -> {
                     String msg = "Sinh thành công " + fOk + " testcases!";
                     if (!fErr.isEmpty()) msg += "\n\nMột số lỗi xảy ra trong quá trình sinh:\n" + (fErr.length() > 500 ? fErr.substring(0, 500) + "..." : fErr);
@@ -619,7 +560,6 @@ public class MainController {
                     loadTestcases(p.getId());
                     btn.setText(origText); btn.setDisable(false);
                 });
-
             } catch (Exception ex) {
                 Platform.runLater(() -> { 
                     showAlert(Alert.AlertType.ERROR, "Lỗi Hệ Thống", ex.getMessage()); 
@@ -628,8 +568,6 @@ public class MainController {
             }
         }).start();
     }
-
-    // ==================== TAB 3 ====================
     private void setupComboBoxes() {
         cbLanguage.setItems(FXCollections.observableArrayList("C++", "Java", "Python"));
         cbLanguage.getSelectionModel().selectFirst();
@@ -647,7 +585,6 @@ public class MainController {
         cbProblemForTestcase.setConverter(conv);
         cbProblemForSolution.setConverter(conv);
     }
-
     private void setupSolutionTable() {
         colSolId.setCellFactory(column -> new TableCell<ModelSolution, Integer>() {
             @Override
@@ -674,14 +611,11 @@ public class MainController {
                 txtSourceCode.clear();
             }
         });
-
         cbProblemForSolution.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> {
             if (n != null) loadSolutions(n.getId());
         });
     }
-
     private void loadSolutions(int pid) { solutionList.clear(); solutionList.addAll(solutionDAO.getSolutionsByProblemId(pid)); }
-
     @FXML
     void handleSaveSolution(ActionEvent event) {
         Problem p = cbProblemForSolution.getSelectionModel().getSelectedItem();
@@ -690,7 +624,6 @@ public class MainController {
                 cbLanguage.getValue(), cbExpectedVerdict.getValue(), "Pending", false, 0);
         if (solutionDAO.addSolution(sol)) { loadSolutions(p.getId()); txtSourceCode.clear(); }
     }
-
     @FXML
     void handleDeleteSolution(ActionEvent event) {
         ModelSolution sel = tableSolutions.getSelectionModel().getSelectedItem();
@@ -698,7 +631,6 @@ public class MainController {
         solutionDAO.deleteResultsBySolutionId(sel.getId());
         if (solutionDAO.deleteSolution(sel.getId())) loadSolutions(sel.getProblemId());
     }
-
     @FXML
     void handleGenerateAiCode(ActionEvent event) {
         Problem p = cbProblemForSolution.getSelectionModel().getSelectedItem();
@@ -720,7 +652,6 @@ public class MainController {
             });
         }).start();
     }
-
     private String buildAiCodePrompt(String problemText, String lang, String expected) {
         String behavior;
         if (expected.equals("WA")) {
@@ -734,9 +665,7 @@ public class MainController {
         } else {
             behavior = "Viết thuật toán đúng và tối ưu.";
         }
-
         String compileReq = expected.equals("CE") ? "\n- Code phải gây lỗi biên dịch." : "\n- Code phải compile được ngay.";
-
         return "Đề bài:\n" + problemText +
                 "\n\nViết code " + lang + " với kết quả mong muốn: " + expected + ".\n" +
                 behavior +
@@ -746,7 +675,6 @@ public class MainController {
                 "\n- Nếu là C++ hoặc Java, PHẢI dùng // để comment, tuyệt đối không dùng #." +
                 compileReq;
     }
-
     @FXML
     void handleRunEvaluation(ActionEvent event) {
         ModelSolution sel = tableSolutions.getSelectionModel().getSelectedItem();
@@ -756,10 +684,8 @@ public class MainController {
         Problem p = problemDAO.getProblemById(sel.getProblemId());
         List<Testcase> tcs = testcaseDAO.getTestcasesByProblemId(sel.getProblemId());
         if (tcs.isEmpty()) {showAlert(Alert.AlertType.ERROR, "Lỗi", "Chưa có testcase!"); return; }
-        
         Button btn = (Button) event.getSource(); String origText = btn.getText();
         btn.setText("Đang chấm..."); btn.setDisable(true);
-
         new Thread(() -> {
             solutionDAO.deleteResultsBySolutionId(sel.getId());
             List<SolutionResult> results = JudgeEngine.evaluate(p, sel, tcs);
@@ -779,7 +705,6 @@ public class MainController {
             solutionDAO.updateActualVerdict(sel.getId(), verdict);
             solutionDAO.updateExecutionTime(sel.getId(), totalTime);
             final String fv = verdict; final int ft = totalTime;
-
             Platform.runLater(() -> {
                 Dialog<Void> dlg = new Dialog<>();
                 dlg.setTitle("Kết quả chấm bài");
@@ -805,7 +730,6 @@ public class MainController {
             });
         }).start();
     }
-
     @FXML
     void handleStressTest(ActionEvent event) {
         final ModelSolution cur = tableSolutions.getSelectionModel().getSelectedItem();
@@ -814,7 +738,6 @@ public class MainController {
         final ModelSolution ref = solutionDAO.getACSolutionByProblemId(p.getId());
         if (ref == null) { showAlert(Alert.AlertType.ERROR, "Lỗi", "Cần có Code Chuẩn (AC) ở Tab 3 để đối chiếu."); return; }
         if (cur.getId() == ref.getId()) { showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Đang chọn chính Code Chuẩn. Hãy chọn code khác."); return; }
-
         TextInputDialog tid = new TextInputDialog("100");
         tid.setTitle("Cấu hình Stress Test");
         tid.setHeaderText("Hệ thống sẽ dùng AI viết kịch bản sinh dữ liệu (Generator script).");
@@ -824,11 +747,9 @@ public class MainController {
         int inputCount = 100;
         try { inputCount = Math.max(1, Integer.parseInt(inputCountStr.trim())); } catch (Exception ex) { inputCount = 100; }
         final int finalInputCount = inputCount;
-
         final Button btn = (Button) event.getSource(); 
         final String origText = btn.getText();
         btn.setText("Đang khởi tạo..."); btn.setDisable(true);
-
         new Thread(() -> {
             try {
                 String e1 = JudgeEngine.compileRefSolution(ref.getSourceCode(), ref.getLanguage(), "ref");
@@ -841,17 +762,14 @@ public class MainController {
                     Platform.runLater(() -> { showAlert(Alert.AlertType.ERROR, "Compile Error (Code Thí Sinh)", e2); btn.setText(origText); btn.setDisable(false); });
                     return;
                 }
-
                 String valCompileErr = JudgeEngine.compileValidator(p.getValidatorCode(), p.getValidatorLanguage());
                 if (valCompileErr != null) {
                     Platform.runLater(() -> { showAlert(Alert.AlertType.ERROR, "Compile Error (Validator)", valCompileErr); btn.setText(origText); btn.setDisable(false); });
                     return;
                 }
-
                 String tempDir = System.getProperty("user.dir") + File.separator + "temp_judge" + File.separator + "stress_run";
                 File dir = new File(tempDir);
                 if (!dir.exists()) dir.mkdirs();
-
                 boolean hasChecker = p.getCheckerCode() != null && !p.getCheckerCode().trim().isEmpty();
                 String checkerExeName = "checker";
                 if (hasChecker) {
@@ -863,7 +781,6 @@ public class MainController {
                         pCompile.waitFor();
                     }
                 }
-
                 String prompt = "Đề bài:\n" + p.getContentText() +
                     "\n\nBạn là chuyên gia ra đề ICPC/IOI. Hãy viết MỘT SCRIPT PYTHON 3 duy nhất đóng vai trò là Testcase Generator cho bài toán trên." +
                     "\nYÊU CẦU:" +
@@ -871,13 +788,11 @@ public class MainController {
                     "\n- Script CHỈ IN RA DUY NHẤT nội dung Input ra stdout. Không in nhãn, không thêm giải thích." +
                     "\n- Đảm bảo in đúng định dạng xuống dòng, khoảng trắng." +
                     "\n\nCHỈ TRẢ VỀ MÃ NGUỒN PYTHON.";
-
                 String resp = AiService.generateContent(prompt);
                 if (resp.startsWith("Lỗi")) {
                     Platform.runLater(() -> { showAlert(Alert.AlertType.ERROR, "Lỗi AI", resp); btn.setText(origText); btn.setDisable(false); });
                     return;
                 }
-
                 String genCode = resp;
                 if (genCode.contains("```")) {
                     int si = genCode.indexOf("```");
@@ -886,38 +801,28 @@ public class MainController {
                     if (genCode.startsWith("python")) genCode = genCode.substring(6);
                 }
                 Files.writeString(new File(dir, "generator.py").toPath(), genCode.trim());
-
                 Platform.runLater(() -> btn.setText("Đang chạy Stress Test..."));
-
                 List<JSONObject> failures = new ArrayList<>();
                 int ran = 0;
-
                 for (int i = 0; i < finalInputCount; i++) {
                     Process pGen = new ProcessBuilder("python3", "generator.py").directory(dir).start();
                     String inp = new String(pGen.getInputStream().readAllBytes());
                     pGen.waitFor(5, java.util.concurrent.TimeUnit.SECONDS);
-                    
                     if (inp.trim().isEmpty()) continue;
                     if (!inp.endsWith("\n")) inp += "\n";
-
                     if (p.getValidatorCode() != null && !p.getValidatorCode().trim().isEmpty()) {
                         if (JudgeEngine.executeValidator(p.getValidatorLanguage(), inp) != null) continue;
                     }
-                    
                     ran++;
-
                     String expO = JudgeEngine.executeRefSolution(ref.getLanguage(), inp, p.getTimeLimit(), "ref");
                     String actO = JudgeEngine.executeRefSolution(cur.getLanguage(), inp, p.getTimeLimit(), "cand");
-
                     boolean isMatch = true;
-
                     if (expO.startsWith("ERROR:") || actO.startsWith("ERROR:")) {
                         isMatch = false; 
                     } else if (hasChecker) {
                         Files.writeString(new File(dir, "input.txt").toPath(), inp);
                         Files.writeString(new File(dir, "output.txt").toPath(), actO);
                         Files.writeString(new File(dir, "expected.txt").toPath(), expO);
-                        
                         ProcessBuilder checkerPb = new ProcessBuilder().directory(dir);
                         if (p.getCheckerLanguage().toLowerCase().equals("c++")) {
                             checkerPb.command("./" + checkerExeName, "input.txt", "output.txt", "expected.txt");
@@ -939,22 +844,19 @@ public class MainController {
                             }
                         }
                     }
-
                     if (!isMatch) {
                         JSONObject fail = new JSONObject();
                         fail.put("input", inp);
                         fail.put("exp", expO);
                         fail.put("act", actO);
                         failures.add(fail);
-                        break; // IOI/ICPC format: Dừng ngay ở test đầu tiên phát hiện lỗi
+                        break; 
                     }
                 }
-
                 String reportDir = System.getProperty("user.dir") + File.separator + "temp_judge" + File.separator + "stress_reports";
                 Files.createDirectories(Paths.get(reportDir));
                 String reportPath = reportDir + File.separator + "stress_report_" + System.currentTimeMillis() + ".txt";
                 StringBuilder reportSb = new StringBuilder("=== STRESS TEST REPORT ===\nBài tập: " + p.getTitle() + "\nĐã chạy: " + ran + " tests\nLỗi phát hiện: " + failures.size() + "\n\n");
-                
                 for (int i = 0; i < failures.size(); i++) {
                     JSONObject f = failures.get(i);
                     reportSb.append("--- TEST LỖI #").append(i+1).append(" ---\nInput:\n").append(f.optString("input"))
@@ -962,10 +864,8 @@ public class MainController {
                             .append("\nOutput Thí sinh:\n").append(f.optString("act")).append("\n\n");
                 }
                 Files.writeString(Paths.get(reportPath), reportSb.toString());
-
                 final int fRan = ran;
                 final List<JSONObject> fFails = failures;
-                
                 Platform.runLater(() -> {
                     if (fFails.isEmpty()) {
                         showAlert(Alert.AlertType.INFORMATION, "Tuyệt vời", "Mã nguồn hoàn hảo! Đã stress test " + fRan + " testcases ngẫu nhiên và không phát hiện thuật toán chạy sai.");
@@ -973,19 +873,15 @@ public class MainController {
                         JSONObject firstFail = fFails.get(0);
                         String inpStr = firstFail.optString("input");
                         if (inpStr.length() > 200) inpStr = inpStr.substring(0, 200) + "...";
-                        
                         String expStr = firstFail.optString("exp");
                         if (expStr.length() > 200) expStr = expStr.substring(0, 200) + "...";
-                        
                         String actStr = firstFail.optString("act");
                         if (actStr.length() > 200) actStr = actStr.substring(0, 200) + "...";
-
                         String msg = "Phát hiện counter-example sau khi chạy " + fRan + "/" + finalInputCount + " testcases!\n\n"
                                 + "[Input]:\n" + inpStr + "\n\n"
                                 + "[Output Chuẩn]:\n" + expStr + "\n\n"
                                 + "[Output Thí Sinh]:\n" + actStr + "\n\n"
                                 + "Bạn có muốn lưu testcase lỗi này vào DB để thí sinh tự fix không?";
-
                         Alert a = new Alert(Alert.AlertType.CONFIRMATION, msg, ButtonType.YES, ButtonType.NO);
                         a.setTitle("Kết quả Stress Test");
                         if (a.showAndWait().orElse(ButtonType.NO) == ButtonType.YES) {
@@ -998,14 +894,11 @@ public class MainController {
                     }
                     btn.setText(origText); btn.setDisable(false);
                 });
-
             } catch (Exception ex) {
                 Platform.runLater(() -> { showAlert(Alert.AlertType.ERROR, "Lỗi hệ thống", ex.getMessage()); btn.setText(origText); btn.setDisable(false); });
             }
         }).start();
     }
-
-    // ==================== UTILS ====================
     private void showAlert(Alert.AlertType type, String title, String msg) {
         Alert a = new Alert(type); a.setTitle(title); a.setHeaderText(null); a.setContentText(msg); a.showAndWait();
     }
