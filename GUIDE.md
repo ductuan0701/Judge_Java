@@ -265,18 +265,18 @@ Stress Test so sánh **code thí sinh** với **code chuẩn** trên hàng trăm
 │   ├─ Code Chuẩn (ref) chạy → Expected Output
 │   ├─ Code Thí Sinh (cand) chạy → Actual Output
 │   ├─ So sánh (dùng Checker nếu có, hoặc so token)
-│   └─ Nếu khác nhau → ghi nhận lỗi
+│   └─ Nếu khác nhau → DỪNG NGAY LẬP TỨC (Chuẩn IOI/ICPC Fail-Fast)
 │
-├─ Dừng khi: hết N test HOẶC phát hiện 10 lỗi
+├─ Dừng khi: hết N test HOẶC phát hiện 1 lỗi
 │
 └─ Kết quả:
     ├─ Không lỗi → "Mã nguồn hoàn hảo!"
-    └─ Có lỗi → Hiển thị số lỗi + hỏi lưu test lỗi vào DB
+    └─ Có lỗi → Hiển thị trực tiếp counter-example trên popup
 ```
 
 5. **Kết quả**:
    - **Không phát hiện lỗi**: Popup "Mã nguồn hoàn hảo!"
-   - **Phát hiện lỗi**: Popup hiển thị số lỗi + tùy chọn **lưu test lỗi vào DB** để thí sinh sửa
+   - **Phát hiện lỗi**: Popup hiển thị trực tiếp **Input**, **Output Chuẩn**, và **Output Thí Sinh** của testcase gây lỗi đầu tiên (Counter-example) + tùy chọn **lưu test lỗi vào DB** để thí sinh sửa
    - Báo cáo chi tiết được lưu tại `temp_judge/stress_reports/stress_report_<timestamp>.txt`
 
 #### Nội dung báo cáo
@@ -284,8 +284,8 @@ Stress Test so sánh **code thí sinh** với **code chuẩn** trên hàng trăm
 ```
 === STRESS TEST REPORT ===
 Bài tập: Tổng 2 chỉ số
-Đã chạy: 100 tests
-Lỗi phát hiện: 2
+Đã chạy: 47 tests
+Lỗi phát hiện: 1
 
 --- TEST LỖI #1 ---
 Input:

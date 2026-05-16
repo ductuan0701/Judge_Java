@@ -467,10 +467,10 @@ public class JudgeEngine {
     }
 
     /**
-     * Chạy Validator trên input để kiểm tra tính hợp lệ.
-     * @return null nếu hợp lệ (exit code 0), hoặc thông báo lỗi nếu không hợp lệ.
+     * Biên dịch Validator 1 lần duy nhất.
+     * @return null nếu thành công, hoặc lỗi biên dịch.
      */
-    public static String runValidator(String validatorCode, String language, String inputData) {
+    public static String compileValidator(String validatorCode, String language) {
         if (validatorCode == null || validatorCode.trim().isEmpty()) {
             return null; // Không có validator -> mặc định hợp lệ
         }
@@ -493,6 +493,20 @@ public class JudgeEngine {
             String err = runCompiler(new String[]{"g++", srcFileName, "-o", exeName, "-std=c++17"}, dir, "g++");
             if (err != null) return "Lỗi biên dịch Validator: " + err;
         }
+        return null;
+    }
+
+    /**
+     * Chạy Validator trên input để kiểm tra tính hợp lệ. Yêu cầu phải gọi compileValidator trước.
+     * @return null nếu hợp lệ (exit code 0), hoặc thông báo lỗi nếu không hợp lệ.
+     */
+    public static String executeValidator(String language, String inputData) {
+        File dir = new File(TEMP_DIR + File.separator + "validator_run");
+        if (!dir.exists()) return "Validator chưa được biên dịch.";
+
+        String lang = language.toLowerCase();
+        String srcFileName = lang.equals("c++") ? "validator.cpp" : "validator.py";
+        String exeName = "validator_exe";
 
         File inFile = new File(dir, "val_input.txt");
         File outFile = new File(dir, "val_output.txt");

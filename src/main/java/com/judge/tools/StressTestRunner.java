@@ -78,6 +78,12 @@ public class StressTestRunner {
             return;
         }
 
+        String valCompileErr = JudgeEngine.compileValidator(p.getValidatorCode(), p.getValidatorLanguage());
+        if (valCompileErr != null) {
+            System.out.println("Validator compile error:\n" + valCompileErr);
+            return;
+        }
+
         List<JSONObject> failures = new ArrayList<>();
         StringBuilder detailedReport = new StringBuilder();
         detailedReport.append("Stress Test Detailed Report\n");
@@ -97,7 +103,7 @@ public class StressTestRunner {
 
             String validatorMsg = null;
             if (p.getValidatorCode() != null && !p.getValidatorCode().trim().isEmpty()) {
-                validatorMsg = JudgeEngine.runValidator(p.getValidatorCode(), p.getValidatorLanguage(), inp);
+                validatorMsg = JudgeEngine.executeValidator(p.getValidatorLanguage(), inp);
                 if (validatorMsg != null) {
                     detailedReport.append("Validator REJECTED: ").append(validatorMsg).append("\n\n");
                     rejectedByValidator++;

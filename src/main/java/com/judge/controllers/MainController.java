@@ -552,6 +552,15 @@ public class MainController {
                 return; 
             }
 
+            String valCompileErr = JudgeEngine.compileValidator(p.getValidatorCode(), p.getValidatorLanguage());
+            if (valCompileErr != null) {
+                Platform.runLater(() -> { 
+                    showAlert(Alert.AlertType.ERROR, "Compile Error", "Lỗi compile Validator:\n" + valCompileErr); 
+                    btn.setText(origText); btn.setDisable(false); 
+                }); 
+                return; 
+            }
+
             try {
                 String tempDir = System.getProperty("user.dir") + File.separator + "temp_judge";
                 File dir = new File(tempDir);
@@ -580,7 +589,7 @@ public class MainController {
                     if (!inp.endsWith("\n")) inp += "\n";
 
                     if (p.getValidatorCode() != null && !p.getValidatorCode().trim().isEmpty()) {
-                        String valErr = JudgeEngine.runValidator(p.getValidatorCode(), p.getValidatorLanguage(), inp);
+                        String valErr = JudgeEngine.executeValidator(p.getValidatorLanguage(), inp);
                         if (valErr != null) {
                             errs.append("Lần ").append(i+1).append(" (Validator chặn): ").append(valErr).append("\n");
                             continue;
@@ -833,6 +842,12 @@ public class MainController {
                     return;
                 }
 
+                String valCompileErr = JudgeEngine.compileValidator(p.getValidatorCode(), p.getValidatorLanguage());
+                if (valCompileErr != null) {
+                    Platform.runLater(() -> { showAlert(Alert.AlertType.ERROR, "Compile Error (Validator)", valCompileErr); btn.setText(origText); btn.setDisable(false); });
+                    return;
+                }
+
                 String tempDir = System.getProperty("user.dir") + File.separator + "temp_judge" + File.separator + "stress_run";
                 File dir = new File(tempDir);
                 if (!dir.exists()) dir.mkdirs();
@@ -886,7 +901,7 @@ public class MainController {
                     if (!inp.endsWith("\n")) inp += "\n";
 
                     if (p.getValidatorCode() != null && !p.getValidatorCode().trim().isEmpty()) {
-                        if (JudgeEngine.runValidator(p.getValidatorCode(), p.getValidatorLanguage(), inp) != null) continue;
+                        if (JudgeEngine.executeValidator(p.getValidatorLanguage(), inp) != null) continue;
                     }
                     
                     ran++;
@@ -931,8 +946,7 @@ public class MainController {
                         fail.put("exp", expO);
                         fail.put("act", actO);
                         failures.add(fail);
-                        
-                        if (failures.size() >= 10) break;
+                        break; // IOI/ICPC format: Dừng ngay ở test đầu tiên phát hiện lỗi
                     }
                 }
 
@@ -956,17 +970,30 @@ public class MainController {
                     if (fFails.isEmpty()) {
                         showAlert(Alert.AlertType.INFORMATION, "Tuyệt vời", "Mã nguồn hoàn hảo! Đã stress test " + fRan + " testcases ngẫu nhiên và không phát hiện thuật toán chạy sai.");
                     } else {
-                        String msg = "Phát hiện " + fFails.size() + " lỗi sau khi chạy " + fRan + " testcases.\nBáo cáo chi tiết đã lưu tại: " + reportPath + "\n\nBạn có muốn tự động lưu " + fFails.size() + " testcase lỗi này vào DB để thí sinh tự fix không?";
+                        JSONObject firstFail = fFails.get(0);
+                        String inpStr = firstFail.optString("input");
+                        if (inpStr.length() > 200) inpStr = inpStr.substring(0, 200) + "...";
+                        
+                        String expStr = firstFail.optString("exp");
+                        if (expStr.length() > 200) expStr = expStr.substring(0, 200) + "...";
+                        
+                        String actStr = firstFail.optString("act");
+                        if (actStr.length() > 200) actStr = actStr.substring(0, 200) + "...";
+
+                        String msg = "Phát hiện counter-example sau khi chạy " + fRan + "/" + finalInputCount + " testcases!\n\n"
+                                + "[Input]:\n" + inpStr + "\n\n"
+                                + "[Output Chuẩn]:\n" + expStr + "\n\n"
+                                + "[Output Thí Sinh]:\n" + actStr + "\n\n"
+                                + "Bạn có muốn lưu testcase lỗi này vào DB để thí sinh tự fix không?";
+
                         Alert a = new Alert(Alert.AlertType.CONFIRMATION, msg, ButtonType.YES, ButtonType.NO);
                         a.setTitle("Kết quả Stress Test");
                         if (a.showAndWait().orElse(ButtonType.NO) == ButtonType.YES) {
-                            int added = 0;
-                            for (JSONObject f : fFails) {
-                                Testcase tc = new Testcase(0, p.getId(), f.optString("input"), f.optString("exp"), true, true, "[Stress Test] Phát hiện " + (f.optString("act").startsWith("ERROR:") ? "RE/TLE" : "WA"));
-                                if (testcaseDAO.addTestcase(tc)) added++;
+                            Testcase tc = new Testcase(0, p.getId(), firstFail.optString("input"), firstFail.optString("exp"), true, true, "[Stress Test] Phát hiện " + (firstFail.optString("act").startsWith("ERROR:") ? "RE/TLE" : "WA"));
+                            if (testcaseDAO.addTestcase(tc)) {
+                                showAlert(Alert.AlertType.INFORMATION, "Đã lưu", "Đã lưu thành công testcase counter-example.");
+                                loadTestcases(p.getId());
                             }
-                            showAlert(Alert.AlertType.INFORMATION, "Đã lưu", "Đã lưu thành công " + added + " testcase bị lỗi.");
-                            loadTestcases(p.getId());
                         }
                     }
                     btn.setText(origText); btn.setDisable(false);
