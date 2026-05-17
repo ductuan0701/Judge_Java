@@ -1,5 +1,0 @@
-=== STRESS TEST REPORT ===
-Bài tập: SỐ LỚN THỨ HAI
-Đã chạy: 0 tests
-Lỗi phát hiện: 0
-

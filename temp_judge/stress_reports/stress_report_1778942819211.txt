@@ -1,5 +1,0 @@
-=== STRESS TEST REPORT ===
-Bài tập: TÌM DÃY SỐ PHÙ HỢP
-Đã chạy: 0 tests
-Lỗi phát hiện: 0
-
