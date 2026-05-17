@@ -523,7 +523,8 @@ public class MainController {
                 String[] testTypes = {"edge", "edge", "max", "max", "max", "random"}; 
                 for (int i = 0; i < targetTests; i++) {
                     String type = testTypes[i % testTypes.length];
-                    ProcessBuilder pb = new ProcessBuilder("python3", "generator.py", type);
+                    String pythonCmd = System.getProperty("os.name").toLowerCase().contains("win") ? "python" : "python3";
+                    ProcessBuilder pb = new ProcessBuilder(pythonCmd, "generator.py", type);
                     pb.directory(dir);
                     Process pProc = pb.start();
                     String inp = new String(pProc.getInputStream().readAllBytes()).trim();
@@ -805,7 +806,8 @@ public class MainController {
                 List<JSONObject> failures = new ArrayList<>();
                 int ran = 0;
                 for (int i = 0; i < finalInputCount; i++) {
-                    Process pGen = new ProcessBuilder("python3", "generator.py").directory(dir).start();
+                    String pythonCmd = System.getProperty("os.name").toLowerCase().contains("win") ? "python" : "python3";
+                    Process pGen = new ProcessBuilder(pythonCmd, "generator.py").directory(dir).start();
                     String inp = new String(pGen.getInputStream().readAllBytes());
                     pGen.waitFor(5, java.util.concurrent.TimeUnit.SECONDS);
                     if (inp.trim().isEmpty()) continue;
@@ -825,9 +827,10 @@ public class MainController {
                         Files.writeString(new File(dir, "expected.txt").toPath(), expO);
                         ProcessBuilder checkerPb = new ProcessBuilder().directory(dir);
                         if (p.getCheckerLanguage().toLowerCase().equals("c++")) {
-                            checkerPb.command("./" + checkerExeName, "input.txt", "output.txt", "expected.txt");
+                            String checkerCmd = new File(dir, checkerExeName + (System.getProperty("os.name").toLowerCase().contains("win") ? ".exe" : "")).getAbsolutePath();
+                            checkerPb.command(checkerCmd, "input.txt", "output.txt", "expected.txt");
                         } else {
-                            checkerPb.command("python3", "checker.py", "input.txt", "output.txt", "expected.txt");
+                            checkerPb.command(pythonCmd, "checker.py", "input.txt", "output.txt", "expected.txt");
                         }
                         Process checkerProc = checkerPb.start();
                         isMatch = (checkerProc.waitFor(5, java.util.concurrent.TimeUnit.SECONDS) && checkerProc.exitValue() == 0);

@@ -281,6 +281,56 @@ public class AiService {
                 System.setProperty("java.net.preferIPv4Stack", "true");
                 String base64Image = Base64.getEncoder().encodeToString(imageData);
                 JSONObject payload = new JSONObject();
+<<<<<<< HEAD
+                
+                if (USE_OPENROUTER) {
+                    payload.put("model", MODEL);
+                    JSONArray messages = new JSONArray();
+                    JSONObject userMsg = new JSONObject();
+                    userMsg.put("role", "user");
+                    
+                    JSONArray contentArray = new JSONArray();
+                    
+                    JSONObject textPart = new JSONObject();
+                    textPart.put("type", "text");
+                    textPart.put("text", prompt);
+                    contentArray.put(textPart);
+                    
+                    JSONObject imagePart = new JSONObject();
+                    imagePart.put("type", "image_url");
+                    JSONObject imageUrl = new JSONObject();
+                    imageUrl.put("url", "data:" + mimeType + ";base64," + base64Image);
+                    imagePart.put("image_url", imageUrl);
+                    contentArray.put(imagePart);
+                    
+                    userMsg.put("content", contentArray);
+                    messages.put(userMsg);
+                    payload.put("messages", messages);
+                } else {
+                    JSONArray contents = new JSONArray();
+                    JSONObject content = new JSONObject();
+                    JSONArray parts = new JSONArray();
+
+                    // Text part
+                    JSONObject textPart = new JSONObject();
+                    textPart.put("text", prompt);
+                    parts.put(textPart);
+
+                    // Image part
+                    JSONObject imagePart = new JSONObject();
+                    JSONObject inlineData = new JSONObject();
+                    inlineData.put("mime_type", mimeType);
+                    inlineData.put("data", base64Image);
+                    imagePart.put("inline_data", inlineData);
+                    parts.put(imagePart);
+
+                    content.put("parts", parts);
+                    contents.put(content);
+                    payload.put("contents", contents);
+                }
+
+                URL url = new URL(getApiUrl());
+=======
                 JSONArray contents = new JSONArray();
                 JSONObject content = new JSONObject();
                 JSONArray parts = new JSONArray();
@@ -297,10 +347,14 @@ public class AiService {
                 contents.put(content);
                 payload.put("contents", contents);
                 URL url = new URL(getApiUrl() + API_KEY);
+>>>>>>> origin/main
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("POST");
                 conn.setRequestProperty("Content-Type", "application/json");
                 conn.setRequestProperty("Connection", "close");
+                if (USE_OPENROUTER) {
+                    conn.setRequestProperty("Authorization", "Bearer " + API_KEY);
+                }
                 conn.setConnectTimeout(30000);
                 conn.setReadTimeout(60000);
                 conn.setDoOutput(true);
@@ -320,16 +374,34 @@ public class AiService {
                 String responseBody = responseBuilder.toString();
                 if (statusCode == 200) {
                     JSONObject jsonResponse = new JSONObject(responseBody);
-                    JSONArray candidates = jsonResponse.getJSONArray("candidates");
-                    if (candidates.length() > 0) {
-                        JSONObject firstCandidate = candidates.getJSONObject(0);
-                        JSONObject resContent = firstCandidate.getJSONObject("content");
-                        JSONArray resParts = resContent.getJSONArray("parts");
-                        if (resParts.length() > 0) {
-                            return resParts.getJSONObject(0).getString("text");
+                    if (USE_OPENROUTER) {
+                        if (jsonResponse.has("choices")) {
+                            JSONArray choices = jsonResponse.getJSONArray("choices");
+                            if (choices.length() > 0) {
+                                JSONObject first = choices.getJSONObject(0);
+                                if (first.has("message")) {
+                                    JSONObject message = first.getJSONObject("message");
+                                    if (message.has("content")) {
+                                        return message.getString("content");
+                                    }
+                                } else if (first.has("text")) {
+                                    return first.getString("text");
+                                }
+                            }
                         }
+                        return "Lỗi: Không thể phân tích phản hồi từ OpenRouter.";
+                    } else {
+                        JSONArray candidates = jsonResponse.getJSONArray("candidates");
+                        if (candidates.length() > 0) {
+                            JSONObject firstCandidate = candidates.getJSONObject(0);
+                            JSONObject resContent = firstCandidate.getJSONObject("content");
+                            JSONArray resParts = resContent.getJSONArray("parts");
+                            if (resParts.length() > 0) {
+                                return resParts.getJSONObject(0).getString("text");
+                            }
+                        }
+                        return "Lỗi: Không thể phân tích phản hồi từ AI.";
                     }
-                    return "Lỗi: Không thể phân tích phản hồi từ AI.";
                 } else if ((statusCode == 429 || statusCode == 503) && attempt < maxRetries) {
                     long waitMs = attempt * 10000L;
                     System.out.println("⏳ API rate limit (" + statusCode + "), retry " + attempt + "/" + maxRetries + " sau " + waitMs / 1000 + "s...");
