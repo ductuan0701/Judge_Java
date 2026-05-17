@@ -265,7 +265,7 @@ Stress Test so sánh **code thí sinh** với **code chuẩn** trên hàng trăm
 │   ├─ Code Chuẩn (ref) chạy → Expected Output
 │   ├─ Code Thí Sinh (cand) chạy → Actual Output
 │   ├─ So sánh (dùng Checker nếu có, hoặc so token)
-│   └─ Nếu khác nhau → DỪNG NGAY LẬP TỨC (Chuẩn IOI/ICPC Fail-Fast)
+│   └─ Nếu khác nhau → DỪNG NGAY LẬP TỨC 
 │
 ├─ Dừng khi: hết N test HOẶC phát hiện 1 lỗi
 │

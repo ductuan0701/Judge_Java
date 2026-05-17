@@ -1,4 +1,5 @@
 package com.judge.tools;
+
 import com.judge.dao.ModelSolutionDAO;
 import com.judge.dao.ProblemDAO;
 import com.judge.dao.TestcaseDAO;
@@ -12,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+
 public class StressTestRunner {
     public static void main(String[] args) throws Exception {
         ProblemDAO problemDAO = new ProblemDAO();
@@ -27,12 +29,22 @@ public class StressTestRunner {
         if (args != null && args.length > 0) {
             try {
                 int pid = Integer.parseInt(args[0]);
-                for (Problem pp : all) if (pp.getId() == pid) { p = pp; break; }
-            } catch (Exception ex) {  }
+                for (Problem pp : all)
+                    if (pp.getId() == pid) {
+                        p = pp;
+                        break;
+                    }
+            } catch (Exception ex) {
+            }
         }
-        if (p == null) p = all.get(0);
+        if (p == null)
+            p = all.get(0);
         if (args != null && args.length > 1) {
-            try { testCount = Math.max(1, Integer.parseInt(args[1])); } catch (Exception ex) { testCount = 50; }
+            try {
+                testCount = Math.max(1, Integer.parseInt(args[1]));
+            } catch (Exception ex) {
+                testCount = 50;
+            }
         }
         System.out.println("Using problem: " + p.getTitle() + " (id=" + p.getId() + ")");
         List<ModelSolution> sols = solutionDAO.getSolutionsByProblemId(p.getId());
@@ -40,13 +52,23 @@ public class StressTestRunner {
             System.out.println("No solutions for problem.");
             return;
         }
-        ModelSolution ref = null; ModelSolution cand = null;
-        for (ModelSolution s : sols) if ("AC".equalsIgnoreCase(s.getExpectedVerdict())) { ref = s; break; }
-        if (ref == null) ref = sols.get(0);
+        ModelSolution ref = null;
+        ModelSolution cand = null;
+        for (ModelSolution s : sols)
+            if ("AC".equalsIgnoreCase(s.getExpectedVerdict())) {
+                ref = s;
+                break;
+            }
+        if (ref == null)
+            ref = sols.get(0);
         for (ModelSolution s : sols) {
-            if (s.getId() == ref.getId()) continue;
+            if (s.getId() == ref.getId())
+                continue;
             String ce = JudgeEngine.compileRefSolution(s.getSourceCode(), s.getLanguage(), "cand_check");
-            if (ce == null) { cand = s; break; }
+            if (ce == null) {
+                cand = s;
+                break;
+            }
         }
         if (cand == null) {
             System.out.println("No candidate solution different from reference compiled cleanly; aborting.");
@@ -75,11 +97,15 @@ public class StressTestRunner {
         detailedReport.append("Problem: ").append(p.getTitle()).append(" (id=").append(p.getId()).append(")\n");
         detailedReport.append("Ref id: ").append(ref.getId()).append(" | Cand id: ").append(cand.getId()).append("\n");
         detailedReport.append("Tests requested: ").append(arr.length()).append("\n\n");
-        int ran = 0; int rejectedByValidator = 0;
+        int ran = 0;
+        int rejectedByValidator = 0;
         for (int i = 0; i < arr.length(); i++) {
             JSONObject t = arr.getJSONObject(i);
-            String inp = t.optString("input", ""); if (!inp.endsWith("\n")) inp += "\n";
-            String type = t.optString("type", ""); String purpose = t.optString("purpose", "");
+            String inp = t.optString("input", "");
+            if (!inp.endsWith("\n"))
+                inp += "\n";
+            String type = t.optString("type", "");
+            String purpose = t.optString("purpose", "");
             ran++;
             detailedReport.append("--- Test #").append(ran).append(" ---\n");
             detailedReport.append("Type: ").append(type).append(" | Purpose: ").append(purpose).append("\n");
@@ -90,7 +116,7 @@ public class StressTestRunner {
                 if (validatorMsg != null) {
                     detailedReport.append("Validator REJECTED: ").append(validatorMsg).append("\n\n");
                     rejectedByValidator++;
-                    continue; 
+                    continue;
                 }
             }
             long sRef = System.nanoTime();
@@ -105,13 +131,16 @@ public class StressTestRunner {
             detailedReport.append("Candidate Output (" + candMs + " ms):\n").append(act).append("\n");
             boolean fail = false;
             if (exp.startsWith("ERROR:")) {
-                detailedReport.append("Reference ERROR: ").append(exp).append("\n"); fail = true;
+                detailedReport.append("Reference ERROR: ").append(exp).append("\n");
+                fail = true;
             }
             if (act.startsWith("ERROR:")) {
-                detailedReport.append("Candidate ERROR: ").append(act).append("\n"); fail = true;
+                detailedReport.append("Candidate ERROR: ").append(act).append("\n");
+                fail = true;
             }
             if (!exp.startsWith("ERROR:") && !act.startsWith("ERROR:") && !exp.trim().equals(act.trim())) {
-                detailedReport.append("Mismatch detected.\n"); fail = true;
+                detailedReport.append("Mismatch detected.\n");
+                fail = true;
             }
             detailedReport.append("\n");
             if (fail) {
@@ -128,9 +157,11 @@ public class StressTestRunner {
         if (!failures.isEmpty()) {
             int added = 0;
             for (JSONObject f : failures) {
-                String inp = f.getString("input"); String exp = f.getString("exp");
+                String inp = f.getString("input");
+                String exp = f.getString("exp");
                 Testcase tc = new Testcase(0, p.getId(), inp, exp, true, true, "[StressRunner]");
-                if (testcaseDAO.addTestcase(tc)) added++;
+                if (testcaseDAO.addTestcase(tc))
+                    added++;
             }
             detailedReport.append("Saved ").append(added).append(" failing testcases to DB.\n");
             System.out.println("Saved " + added + " failing testcases to DB.");
@@ -146,83 +177,163 @@ public class StressTestRunner {
         System.out.println("Report written to: " + path);
         com.judge.database.Database.close();
     }
+
     private static JSONArray generateTestsForProblem(Problem p, int count) {
         JSONArray arr = new JSONArray();
         java.util.Random rnd = new java.util.Random();
         String text = p == null ? "" : (p.getContentText() == null ? "" : p.getContentText());
-        int maxN = 100; int maxVal = 1000; int maxStr = 100;
+        int maxN = 100;
+        int maxVal = 1000;
+        int maxStr = 100;
         boolean isArray = false, isMatrix = false, isFloat = false, isPair = false, isString = false;
         String lower = text.toLowerCase();
-        if (lower.contains("array") || lower.contains("sequence") || lower.contains("elements")) isArray = true;
-        if (lower.contains("matrix") || (lower.contains("rows") && lower.contains("columns")) || lower.contains("m x n")) isMatrix = true;
-        if (lower.contains("float") || lower.contains("double") || lower.contains("precision") || lower.contains("eps")) isFloat = true;
-        if (lower.contains("two integers") || lower.contains("two numbers")) isPair = true;
-        if (lower.contains("string") || lower.contains("chuỗi") || lower.contains("chuoi") || lower.contains("xâu")) isString = true;
+        if (lower.contains("array") || lower.contains("sequence") || lower.contains("elements"))
+            isArray = true;
+        if (lower.contains("matrix") || (lower.contains("rows") && lower.contains("columns"))
+                || lower.contains("m x n"))
+            isMatrix = true;
+        if (lower.contains("float") || lower.contains("double") || lower.contains("precision") || lower.contains("eps"))
+            isFloat = true;
+        if (lower.contains("two integers") || lower.contains("two numbers"))
+            isPair = true;
+        if (lower.contains("string") || lower.contains("chuỗi") || lower.contains("chuoi") || lower.contains("xâu"))
+            isString = true;
         boolean needTwoStrings = false;
-        if (lower.contains("s and t") || lower.contains("s,t") || lower.contains("two strings") || (lower.contains("string s") && lower.contains("string t")) || lower.contains("read two strings") || (lower.contains("two lines") && lower.contains("string"))
-                || lower.contains("s và t") || lower.contains("hai chuỗi") || lower.contains("chuỗi s") || lower.contains("chuỗi t") || (lower.contains("chuỗi") && lower.contains(" t"))) {
+        if (lower.contains("s and t") || lower.contains("s,t") || lower.contains("two strings")
+                || (lower.contains("string s") && lower.contains("string t")) || lower.contains("read two strings")
+                || (lower.contains("two lines") && lower.contains("string"))
+                || lower.contains("s và t") || lower.contains("hai chuỗi") || lower.contains("chuỗi s")
+                || lower.contains("chuỗi t") || (lower.contains("chuỗi") && lower.contains(" t"))) {
             needTwoStrings = true;
         }
         try {
             java.util.regex.Pattern p1 = java.util.regex.Pattern.compile("n\\s*(<=|<|≤)\\s*([0-9eE\\^\\+\\-]+)");
             java.util.regex.Matcher m1 = p1.matcher(text);
-            if (m1.find()) maxN = Math.min(parseNumApprox(m1.group(2)), 1000000);
+            if (m1.find())
+                maxN = Math.min(parseNumApprox(m1.group(2)), 1000000);
             java.util.regex.Pattern p2 = java.util.regex.Pattern.compile("(<=|≤)\\s*([0-9eE\\^\\+\\-]+)");
             java.util.regex.Matcher m2 = p2.matcher(text);
-            if (m2.find()) maxVal = Math.min(parseNumApprox(m2.group(2)), 1000000000);
-            java.util.regex.Pattern p3 = java.util.regex.Pattern.compile("(len\\(|length|\\|s\\|)\\s*[^\\)]*?(<=|≤)\\s*([0-9]+)");
+            if (m2.find())
+                maxVal = Math.min(parseNumApprox(m2.group(2)), 1000000000);
+            java.util.regex.Pattern p3 = java.util.regex.Pattern
+                    .compile("(len\\(|length|\\|s\\|)\\s*[^\\)]*?(<=|≤)\\s*([0-9]+)");
             java.util.regex.Matcher m3 = p3.matcher(text);
-            if (m3.find()) maxStr = Math.min(Integer.parseInt(m3.group(3)), 100000);
-        } catch (Exception ex) { }
+            if (m3.find())
+                maxStr = Math.min(Integer.parseInt(m3.group(3)), 100000);
+        } catch (Exception ex) {
+        }
         int smallN = Math.max(1, Math.min(20, maxN));
         int bigN = Math.min(maxN, Math.max(50, Math.min(1000, maxN)));
         for (int i = 0; i < count; i++) {
             JSONObject o = new JSONObject();
-            String inp = ""; String type = "auto"; String purpose = "fallback";
+            String inp = "";
+            String type = "auto";
+            String purpose = "fallback";
             if (isMatrix) {
-                int r = 1 + rnd.nextInt(Math.min(5, smallN)); int c = 1 + rnd.nextInt(Math.min(5, smallN)); if (i==count-1) c = Math.min(bigN, c+20);
-                StringBuilder sb = new StringBuilder(); sb.append(r).append(' ').append(c).append('\n');
-                for (int rr=0; rr<r; rr++) { for (int cc=0; cc<c; cc++) sb.append(rnd.nextInt(Math.min(maxVal,1000))).append(cc==c-1? '\n':' '); }
-                inp = sb.toString(); type="matrix"; purpose="matrix fallback";
+                int r = 1 + rnd.nextInt(Math.min(5, smallN));
+                int c = 1 + rnd.nextInt(Math.min(5, smallN));
+                if (i == count - 1)
+                    c = Math.min(bigN, c + 20);
+                StringBuilder sb = new StringBuilder();
+                sb.append(r).append(' ').append(c).append('\n');
+                for (int rr = 0; rr < r; rr++) {
+                    for (int cc = 0; cc < c; cc++)
+                        sb.append(rnd.nextInt(Math.min(maxVal, 1000))).append(cc == c - 1 ? '\n' : ' ');
+                }
+                inp = sb.toString();
+                type = "matrix";
+                purpose = "matrix fallback";
             } else if (isArray) {
-                int n = 1 + rnd.nextInt(smallN); if (i==count-1) n = Math.min(bigN, Math.max(n, smallN*5));
-                StringBuilder sb = new StringBuilder(); sb.append(n).append('\n'); for (int j=0;j<n;j++) sb.append(rnd.nextInt(2*Math.max(1,maxVal))-maxVal).append(j==n-1? '\n':' ');
-                inp = sb.toString(); type="array"; purpose="array fallback";
+                int n = 1 + rnd.nextInt(smallN);
+                if (i == count - 1)
+                    n = Math.min(bigN, Math.max(n, smallN * 5));
+                StringBuilder sb = new StringBuilder();
+                sb.append(n).append('\n');
+                for (int j = 0; j < n; j++)
+                    sb.append(rnd.nextInt(2 * Math.max(1, maxVal)) - maxVal).append(j == n - 1 ? '\n' : ' ');
+                inp = sb.toString();
+                type = "array";
+                purpose = "array fallback";
             } else if (isFloat) {
-                int n = 1 + rnd.nextInt(Math.min(8, smallN)); StringBuilder sb = new StringBuilder(); sb.append(n).append('\n'); for (int j=0;j<n;j++) sb.append(String.format("%.6f", rnd.nextDouble()*maxVal - maxVal/2.0)).append(j==n-1? '\n':' ');
-                inp = sb.toString(); type="float"; purpose="float fallback";
+                int n = 1 + rnd.nextInt(Math.min(8, smallN));
+                StringBuilder sb = new StringBuilder();
+                sb.append(n).append('\n');
+                for (int j = 0; j < n; j++)
+                    sb.append(String.format("%.6f", rnd.nextDouble() * maxVal - maxVal / 2.0))
+                            .append(j == n - 1 ? '\n' : ' ');
+                inp = sb.toString();
+                type = "float";
+                purpose = "float fallback";
             } else if (isPair) {
-                int a = rnd.nextInt(Math.min(1000,maxVal)) - maxVal/2; int b = rnd.nextInt(Math.min(1000,maxVal)) - maxVal/2; inp = a+" "+b+"\n"; type="pair"; purpose="pair fallback";
+                int a = rnd.nextInt(Math.min(1000, maxVal)) - maxVal / 2;
+                int b = rnd.nextInt(Math.min(1000, maxVal)) - maxVal / 2;
+                inp = a + " " + b + "\n";
+                type = "pair";
+                purpose = "pair fallback";
             } else if (isString) {
                 int len = 1 + rnd.nextInt(Math.min(maxStr, Math.max(1, smallN * 5)));
-                if (len > 2000) len = 2000;
+                if (len > 2000)
+                    len = 2000;
                 StringBuilder sb = new StringBuilder();
                 if (needTwoStrings) {
                     int len2 = Math.max(1, Math.min(len, Math.max(1, len - rnd.nextInt(Math.min(10, len)))));
-                    for (int j=0;j<len;j++) sb.append((char)('a' + rnd.nextInt(26)));
+                    for (int j = 0; j < len; j++)
+                        sb.append((char) ('a' + rnd.nextInt(26)));
                     sb.append('\n');
-                    for (int j=0;j<len2;j++) sb.append((char)('a' + rnd.nextInt(26)));
+                    for (int j = 0; j < len2; j++)
+                        sb.append((char) ('a' + rnd.nextInt(26)));
                     sb.append('\n');
-                    inp = sb.toString(); type = "string_pair"; purpose = "string fallback";
+                    inp = sb.toString();
+                    type = "string_pair";
+                    purpose = "string fallback";
                 } else {
-                    for (int j=0;j<len;j++) sb.append((char)('a' + rnd.nextInt(26)));
-                    sb.append('\n'); inp = sb.toString(); type = "string"; purpose = "string fallback";
+                    for (int j = 0; j < len; j++)
+                        sb.append((char) ('a' + rnd.nextInt(26)));
+                    sb.append('\n');
+                    inp = sb.toString();
+                    type = "string";
+                    purpose = "string fallback";
                 }
             } else {
                 int pick = rnd.nextInt(3);
-                if (pick==0) inp = (1 + rnd.nextInt(smallN)) + "\n"; else { int n = 1 + rnd.nextInt(Math.min(8, smallN)); StringBuilder sb = new StringBuilder(); sb.append(n).append('\n'); for (int j=0;j<n;j++) sb.append(rnd.nextInt(Math.min(1000,maxVal))).append(j==n-1? '\n':' '); inp = sb.toString(); }
+                if (pick == 0)
+                    inp = (1 + rnd.nextInt(smallN)) + "\n";
+                else {
+                    int n = 1 + rnd.nextInt(Math.min(8, smallN));
+                    StringBuilder sb = new StringBuilder();
+                    sb.append(n).append('\n');
+                    for (int j = 0; j < n; j++)
+                        sb.append(rnd.nextInt(Math.min(1000, maxVal))).append(j == n - 1 ? '\n' : ' ');
+                    inp = sb.toString();
+                }
             }
-            o.put("input", inp); o.put("type", type); o.put("purpose", purpose); arr.put(o);
+            o.put("input", inp);
+            o.put("type", type);
+            o.put("purpose", purpose);
+            arr.put(o);
         }
         return arr;
     }
+
     private static int parseNumApprox(String s) {
-        if (s == null) return 100;
+        if (s == null)
+            return 100;
         s = s.replaceAll("\\s+", "");
         try {
-            if (s.contains("^")) { String[] parts = s.split("\\^"); long base = Long.parseLong(parts[0]); long exp = Long.parseLong(parts[1]); double v = Math.pow(base, exp); if (v>Integer.MAX_VALUE) return Integer.MAX_VALUE; return (int)v; }
-            if (s.toLowerCase().contains("e")) return (int)Double.parseDouble(s);
+            if (s.contains("^")) {
+                String[] parts = s.split("\\^");
+                long base = Long.parseLong(parts[0]);
+                long exp = Long.parseLong(parts[1]);
+                double v = Math.pow(base, exp);
+                if (v > Integer.MAX_VALUE)
+                    return Integer.MAX_VALUE;
+                return (int) v;
+            }
+            if (s.toLowerCase().contains("e"))
+                return (int) Double.parseDouble(s);
             return Integer.parseInt(s.replaceAll("[^0-9]", ""));
-        } catch (Exception ex) { return 100; }
+        } catch (Exception ex) {
+            return 100;
+        }
     }
 }

@@ -1,12 +1,7 @@
--- =========================================================================
--- 0. KHỞI TẠO CƠ SỞ DỮ LIỆU
--- =========================================================================
--- Tạo database nếu chưa tồn tại với cấu hình hỗ trợ đa ngôn ngữ và ký tự đặc biệt
 CREATE DATABASE IF NOT EXISTS judge_db 
 CHARACTER SET utf8mb4 
 COLLATE utf8mb4_unicode_ci;
 
--- Chỉ định sử dụng database này cho toàn bộ các lệnh tạo bảng phía dưới
 USE judge_db;
 
 -- =========================================================================

@@ -1,4 +1,5 @@
 package com.judge.services;
+
 import com.judge.models.ModelSolution;
 import com.judge.models.Problem;
 import com.judge.models.SolutionResult;
@@ -9,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 import java.util.concurrent.TimeUnit;
+
 public class JudgeEngine {
     private static final String TEMP_DIR = System.getProperty("user.dir") + File.separator + "temp_judge";
     private static boolean USE_DOCKER = false;
@@ -23,10 +25,20 @@ public class JudgeEngine {
             System.err.println("⚠ Failed to load JudgeEngine config.");
         }
     }
+
+    public static String getPythonCmd() {
+        return System.getProperty("os.name").toLowerCase().contains("win") ? "python" : "python3";
+    }
+
+    public static String getExeCmd(String exeName) {
+        return System.getProperty("os.name").toLowerCase().contains("win") ? exeName + ".exe" : "./" + exeName;
+    }
+
     public static List<SolutionResult> evaluate(Problem problem, ModelSolution solution, List<Testcase> testcases) {
         List<SolutionResult> results = new ArrayList<>();
         File dir = new File(TEMP_DIR);
-        if (!dir.exists()) dir.mkdirs();
+        if (!dir.exists())
+            dir.mkdirs();
         String lang = solution.getLanguage().toLowerCase();
         String srcFileName = "";
         String exeName = "solution";
@@ -39,8 +51,10 @@ public class JudgeEngine {
             String className = "Main";
             try {
                 java.util.regex.Matcher m = java.util.regex.Pattern.compile("public\\s+class\\s+(\\w+)").matcher(src);
-                if (m.find()) className = m.group(1);
-            } catch (Exception e) { }
+                if (m.find())
+                    className = m.group(1);
+            } catch (Exception e) {
+            }
             srcFileName = className + ".java";
         }
         File srcFile = new File(dir, srcFileName);
@@ -65,20 +79,22 @@ public class JudgeEngine {
             }
         }
         for (Testcase tc : testcases) {
-            SolutionResult result = runSingleTestcase(tc, solution, problem, lang, srcFileName, exeName, 
-                                                       hasChecker, checkerExeName, dir);
+            SolutionResult result = runSingleTestcase(tc, solution, problem, lang, srcFileName, exeName,
+                    hasChecker, checkerExeName, dir);
             results.add(result);
         }
         return results;
     }
+
     private static String compile(String lang, String srcFileName, String exeName, File dir) {
         if (lang.equals("c++")) {
-            return runCompiler(new String[]{"g++", srcFileName, "-o", exeName, "-std=c++17"}, dir, "g++");
+            return runCompiler(new String[] { "g++", srcFileName, "-o", exeName, "-std=c++17" }, dir, "g++");
         } else if (lang.equals("java")) {
-            return runCompiler(new String[]{"javac", srcFileName}, dir, "javac");
+            return runCompiler(new String[] { "javac", srcFileName }, dir, "javac");
         }
         return null;
     }
+
     private static String runCompiler(String[] command, File dir, String compilerName) {
         try {
             Process p = new ProcessBuilder(command)
@@ -98,6 +114,7 @@ public class JudgeEngine {
         }
         return null;
     }
+
     private static String prepareChecker(Problem problem, String checkerExeName, File dir) {
         String checkerLang = problem.getCheckerLanguage().toLowerCase();
         String checkerSrcName = checkerLang.equals("c++") ? "checker.cpp" : "checker.py";
@@ -105,28 +122,34 @@ public class JudgeEngine {
         try {
             Files.writeString(checkerFile.toPath(), problem.getCheckerCode());
             if (checkerLang.equals("c++")) {
-                String err = runCompiler(new String[]{"g++", checkerSrcName, "-o", checkerExeName, "-std=c++17"}, dir, "g++ (checker)");
-                if (err != null) return err;
+                String err = runCompiler(new String[] { "g++", checkerSrcName, "-o", checkerExeName, "-std=c++17" },
+                        dir, "g++ (checker)");
+                if (err != null)
+                    return err;
             }
         } catch (Exception e) {
             return "Lỗi hệ thống: Không thể tạo file Checker.";
         }
         return null;
     }
+
     private static SolutionResult runSingleTestcase(Testcase tc, ModelSolution solution, Problem problem,
-                                                 String lang, String srcFileName, String exeName,
-                                                 boolean hasChecker, String checkerExeName, File dir) {
+            String lang, String srcFileName, String exeName,
+            boolean hasChecker, String checkerExeName, File dir) {
         File inFile = new File(dir, "input.txt");
         File outFile = new File(dir, "output.txt");
         File expFile = new File(dir, "expected.txt");
         File errFile = new File(dir, "error.txt");
-        if (outFile.exists()) outFile.delete();
-        if (errFile.exists()) errFile.delete();
+        if (outFile.exists())
+            outFile.delete();
+        if (errFile.exists())
+            errFile.delete();
         try {
             Files.writeString(inFile.toPath(), tc.getInputData() == null ? "" : tc.getInputData());
             Files.writeString(expFile.toPath(), tc.getExpectedOutput() == null ? "" : tc.getExpectedOutput());
         } catch (IOException e) {
-            return new SolutionResult(0, solution.getId(), tc.getId(), "RE", 0, 0, "Lỗi hệ thống: Không thể ghi dữ liệu test.");
+            return new SolutionResult(0, solution.getId(), tc.getId(), "RE", 0, 0,
+                    "Lỗi hệ thống: Không thể ghi dữ liệu test.");
         }
         ProcessBuilder pb = new ProcessBuilder();
         pb.directory(dir);
@@ -136,26 +159,35 @@ public class JudgeEngine {
         int memLimitMb = problem.getMemoryLimit() > 0 ? problem.getMemoryLimit() : 256;
         int memLimitKb = memLimitMb * 1024;
         String osName = System.getProperty("os.name").toLowerCase();
+        boolean isWindows = osName.contains("win");
         boolean isMac = osName.contains("mac");
+
         if (USE_DOCKER) {
             String absDir = dir.getAbsolutePath();
             if (lang.equals("c++")) {
-                pb.command("docker", "run", "--rm", "-i", "-m", memLimitMb + "m", "-v", absDir + ":/app", "-w", "/app", "gcc:latest", "./" + exeName);
+                pb.command("docker", "run", "--rm", "-i", "-m", memLimitMb + "m", "-v", absDir + ":/app", "-w", "/app",
+                        "gcc:latest", "./" + exeName);
             } else if (lang.equals("python")) {
-                pb.command("docker", "run", "--rm", "-i", "-m", memLimitMb + "m", "-v", absDir + ":/app", "-w", "/app", "python:3.9-slim", "python3", srcFileName);
+                pb.command("docker", "run", "--rm", "-i", "-m", memLimitMb + "m", "-v", absDir + ":/app", "-w", "/app",
+                        "python:3.9-slim", "python3", srcFileName);
             } else if (lang.equals("java")) {
                 String classToRun = detectClassToRun(dir);
-                pb.command("docker", "run", "--rm", "-i", "-m", memLimitMb + "m", "-v", absDir + ":/app", "-w", "/app", "openjdk:17-slim", "java", "-cp", ".", classToRun);
+                pb.command("docker", "run", "--rm", "-i", "-m", memLimitMb + "m", "-v", absDir + ":/app", "-w", "/app",
+                        "openjdk:17-slim", "java", "-cp", ".", classToRun);
             }
         } else {
             if (lang.equals("c++")) {
-                if (isMac) {
+                if (isWindows) {
+                    pb.command(exeName + ".exe");
+                } else if (isMac) {
                     pb.command("./" + exeName);
                 } else {
                     pb.command("bash", "-c", "ulimit -v " + memLimitKb + " && ./" + exeName);
                 }
             } else if (lang.equals("python")) {
-                if (isMac) {
+                if (isWindows) {
+                    pb.command("python", srcFileName);
+                } else if (isMac) {
                     pb.command("python3", srcFileName);
                 } else {
                     pb.command("bash", "-c", "ulimit -v " + memLimitKb + " && python3 " + srcFileName);
@@ -172,32 +204,39 @@ public class JudgeEngine {
             long execTime = System.currentTimeMillis() - startTime;
             if (!finished) {
                 process.destroyForcibly();
-                return new SolutionResult(0, solution.getId(), tc.getId(), "TLE", problem.getTimeLimit(), 0, "Quá giới hạn thời gian chạy.");
+                return new SolutionResult(0, solution.getId(), tc.getId(), "TLE", problem.getTimeLimit(), 0,
+                        "Quá giới hạn thời gian chạy.");
             }
             if (process.exitValue() != 0) {
                 String errorMsg = errFile.exists() ? Files.readString(errFile.toPath()).trim() : "";
                 if (errorMsg.contains("MemoryError") || process.exitValue() == 139 || process.exitValue() == 137) {
-                    return new SolutionResult(0, solution.getId(), tc.getId(), "MLE", (int)execTime, memLimitMb, "Vượt quá giới hạn bộ nhớ cho phép.");
+                    return new SolutionResult(0, solution.getId(), tc.getId(), "MLE", (int) execTime, memLimitMb,
+                            "Vượt quá giới hạn bộ nhớ cho phép.");
                 }
-                if (errorMsg.length() > 200) errorMsg = errorMsg.substring(0, 200) + "...";
-                return new SolutionResult(0, solution.getId(), tc.getId(), "RE", (int)execTime, 0, "Runtime Error: " + errorMsg);
+                if (errorMsg.length() > 200)
+                    errorMsg = errorMsg.substring(0, 200) + "...";
+                return new SolutionResult(0, solution.getId(), tc.getId(), "RE", (int) execTime, 0,
+                        "Runtime Error: " + errorMsg);
             }
             String status = judgeOutput(outFile, tc, problem, hasChecker, checkerExeName, dir);
             String debugInfo = "";
             if (status.equals("WA")) {
                 String actual = outFile.exists() ? Files.readString(outFile.toPath()).trim() : "(trống)";
                 String expected = (tc.getExpectedOutput() != null ? tc.getExpectedOutput() : "").trim();
-                if (actual.length() > 100) actual = actual.substring(0, 100) + "...";
-                if (expected.length() > 100) expected = expected.substring(0, 100) + "...";
+                if (actual.length() > 100)
+                    actual = actual.substring(0, 100) + "...";
+                if (expected.length() > 100)
+                    expected = expected.substring(0, 100) + "...";
                 debugInfo = "Đợi: " + expected + " | Nhận: " + actual;
             }
-            return new SolutionResult(0, solution.getId(), tc.getId(), status, (int)execTime, 0, debugInfo);
+            return new SolutionResult(0, solution.getId(), tc.getId(), status, (int) execTime, 0, debugInfo);
         } catch (Exception e) {
             return new SolutionResult(0, solution.getId(), tc.getId(), "RE", 0, 0, "Lỗi thực thi: " + e.getMessage());
         }
     }
+
     private static String judgeOutput(File outFile, Testcase tc, Problem problem,
-                                       boolean hasChecker, String checkerExeName, File dir) {
+            boolean hasChecker, String checkerExeName, File dir) {
         try {
             if (hasChecker) {
                 ProcessBuilder checkerPb = new ProcessBuilder();
@@ -207,35 +246,42 @@ public class JudgeEngine {
                 if (USE_DOCKER) {
                     String absDir = dir.getAbsolutePath();
                     if (checkerLang.equals("c++")) {
-                        checkerPb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "gcc:latest", "./" + checkerExeName, "input.txt", "output.txt", "expected.txt");
+                        checkerPb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app",
+                                "gcc:latest", "./" + checkerExeName, "input.txt", "output.txt", "expected.txt");
                     } else {
-                        checkerPb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "python:3.9-slim", "python3", "checker.py", "input.txt", "output.txt", "expected.txt");
+                        checkerPb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app",
+                                "python:3.9-slim", "python3", "checker.py", "input.txt", "output.txt", "expected.txt");
                     }
                 } else {
                     if (checkerLang.equals("c++")) {
-                        checkerPb.command("./" + checkerExeName, "input.txt", "output.txt", "expected.txt");
+                        checkerPb.command(getExeCmd(checkerExeName), "input.txt", "output.txt", "expected.txt");
                     } else {
-                        checkerPb.command("python3", "checker.py", "input.txt", "output.txt", "expected.txt");
+                        checkerPb.command(getPythonCmd(), "checker.py", "input.txt", "output.txt", "expected.txt");
                     }
                 }
                 Process checkerProc = checkerPb.start();
                 boolean checkerFinished = checkerProc.waitFor(5, TimeUnit.SECONDS);
                 if (!checkerFinished) {
                     checkerProc.destroyForcibly();
-                    return "WA"; 
+                    return "WA";
                 }
                 return checkerProc.exitValue() == 0 ? "AC" : "WA";
             } else {
-                if (!outFile.exists()) return "WA";
+                if (!outFile.exists())
+                    return "WA";
                 String userOut = Files.readString(outFile.toPath()).trim();
                 String expOut = (tc.getExpectedOutput() == null ? "" : tc.getExpectedOutput()).trim();
-                if (userOut.isEmpty() && expOut.isEmpty()) return "AC";
-                if (userOut.isEmpty() || expOut.isEmpty()) return "WA";
+                if (userOut.isEmpty() && expOut.isEmpty())
+                    return "AC";
+                if (userOut.isEmpty() || expOut.isEmpty())
+                    return "WA";
                 String[] userTokens = userOut.split("\\s+");
                 String[] expTokens = expOut.split("\\s+");
-                if (userTokens.length != expTokens.length) return "WA";
+                if (userTokens.length != expTokens.length)
+                    return "WA";
                 for (int i = 0; i < userTokens.length; i++) {
-                    if (!userTokens[i].equals(expTokens[i])) return "WA";
+                    if (!userTokens[i].equals(expTokens[i]))
+                        return "WA";
                 }
                 return "AC";
             }
@@ -243,23 +289,29 @@ public class JudgeEngine {
             return "WA";
         }
     }
+
     public static String compileRefSolution(String sourceCode, String language) {
         return compileRefSolution(sourceCode, language, "ref");
     }
+
     public static String compileRefSolution(String sourceCode, String language, String tag) {
         File dir = new File(TEMP_DIR + File.separator + "ref_run" + File.separator + tag);
-        if (!dir.exists()) dir.mkdirs();
+        if (!dir.exists())
+            dir.mkdirs();
         String lang = language.toLowerCase();
         if (lang.equals("c++") || lang.equals("java")) {
             String[] lines = sourceCode.split("\n");
             StringBuilder sb = new StringBuilder();
             for (String line : lines) {
                 String t = line.trim();
-                if (t.startsWith("```")) continue;
-                if (lang.equals("c++") && t.startsWith("#") && !t.matches("^#(include|define|pragma|if|ifdef|ifndef|else|elif|endif|undef|error|line).*")) {
+                if (t.startsWith("```"))
+                    continue;
+                if (lang.equals("c++") && t.startsWith("#")
+                        && !t.matches("^#(include|define|pragma|if|ifdef|ifndef|else|elif|endif|undef|error|line).*")) {
                     continue;
                 }
-                if (lang.equals("java") && t.startsWith("#")) continue;
+                if (lang.equals("java") && t.startsWith("#"))
+                    continue;
                 sb.append(line).append("\n");
             }
             sourceCode = sb.toString();
@@ -273,9 +325,12 @@ public class JudgeEngine {
         } else if (lang.equals("java")) {
             String className = "RefMain";
             try {
-                java.util.regex.Matcher m = java.util.regex.Pattern.compile("public\\s+class\\s+(\\w+)").matcher(sourceCode);
-                if (m.find()) className = m.group(1);
-            } catch (Exception e) { }
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("public\\s+class\\s+(\\w+)")
+                        .matcher(sourceCode);
+                if (m.find())
+                    className = m.group(1);
+            } catch (Exception e) {
+            }
             srcFileName = className + ".java";
         } else {
             return "Ngôn ngữ không được hỗ trợ: " + language;
@@ -287,23 +342,27 @@ public class JudgeEngine {
             return "Không thể ghi file mã nguồn Reference Solution.";
         }
         if (lang.equals("c++")) {
-            return runCompiler(new String[]{"g++", srcFileName, "-o", exeName, "-std=c++17"}, dir, "g++");
+            return runCompiler(new String[] { "g++", srcFileName, "-o", exeName, "-std=c++17" }, dir, "g++");
         } else if (lang.equals("java")) {
-            return runCompiler(new String[]{"javac", srcFileName}, dir, "javac");
+            return runCompiler(new String[] { "javac", srcFileName }, dir, "javac");
         }
-        return null; 
+        return null;
     }
+
     public static String executeRefSolution(String language, String inputData, int timeLimit) {
         return executeRefSolution(language, inputData, timeLimit, "ref");
     }
+
     public static String executeRefSolution(String language, String inputData, int timeLimit, String tag) {
         File dir = new File(TEMP_DIR + File.separator + "ref_run" + File.separator + tag);
         String lang = language.toLowerCase();
-        String srcFileName = lang.equals("c++") ? tag + "_solution.cpp" : lang.equals("python") ? tag + "_solution.py" : null;
+        String srcFileName = lang.equals("c++") ? tag + "_solution.cpp"
+                : lang.equals("python") ? tag + "_solution.py" : null;
         String exeName = tag + "_solution";
         File inFile = new File(dir, tag + "_input.txt");
         File outFile = new File(dir, tag + "_output.txt");
-        if (outFile.exists()) outFile.delete();
+        if (outFile.exists())
+            outFile.delete();
         try {
             Files.writeString(inFile.toPath(), inputData);
         } catch (IOException e) {
@@ -317,18 +376,21 @@ public class JudgeEngine {
         if (USE_DOCKER) {
             String absDir = dir.getAbsolutePath();
             if (lang.equals("c++")) {
-                pb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "gcc:latest", "./" + exeName);
+                pb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "gcc:latest",
+                        "./" + exeName);
             } else if (lang.equals("python")) {
-                pb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "python:3.9-slim", "python3", srcFileName);
+                pb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "python:3.9-slim",
+                        "python3", srcFileName);
             } else if (lang.equals("java")) {
                 String classToRun = detectClassToRun(dir);
-                pb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "openjdk:17-slim", "java", "-cp", ".", classToRun);
+                pb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "openjdk:17-slim",
+                        "java", "-cp", ".", classToRun);
             }
         } else {
             if (lang.equals("c++")) {
-                pb.command("./" + exeName);
+                pb.command(getExeCmd(exeName));
             } else if (lang.equals("python")) {
-                pb.command("python3", srcFileName);
+                pb.command(getPythonCmd(), srcFileName);
             } else if (lang.equals("java")) {
                 String classToRun = detectClassToRun(dir);
                 pb.command("java", "-cp", ".", classToRun);
@@ -345,9 +407,11 @@ public class JudgeEngine {
                 String errorOut = "";
                 if (outFile.exists()) {
                     errorOut = Files.readString(outFile.toPath()).trim();
-                    if (errorOut.length() > 300) errorOut = errorOut.substring(0, 300) + "...";
+                    if (errorOut.length() > 300)
+                        errorOut = errorOut.substring(0, 300) + "...";
                 }
-                return "ERROR: Reference Solution bị Runtime Error (exit code " + process.exitValue() + "): " + errorOut;
+                return "ERROR: Reference Solution bị Runtime Error (exit code " + process.exitValue() + "): "
+                        + errorOut;
             }
             if (!outFile.exists()) {
                 return "ERROR: Reference Solution không tạo ra output.";
@@ -357,12 +421,14 @@ public class JudgeEngine {
             return "ERROR: Lỗi hệ thống khi chạy Reference Solution: " + e.getMessage();
         }
     }
+
     public static String compileValidator(String validatorCode, String language) {
         if (validatorCode == null || validatorCode.trim().isEmpty()) {
-            return null; 
+            return null;
         }
         File dir = new File(TEMP_DIR + File.separator + "validator_run");
-        if (!dir.exists()) dir.mkdirs();
+        if (!dir.exists())
+            dir.mkdirs();
         String lang = language.toLowerCase();
         String srcFileName = lang.equals("c++") ? "validator.cpp" : "validator.py";
         String exeName = "validator_exe";
@@ -373,22 +439,27 @@ public class JudgeEngine {
             return "Không thể ghi file mã nguồn Validator.";
         }
         if (lang.equals("c++")) {
-            String err = runCompiler(new String[]{"g++", srcFileName, "-o", exeName, "-std=c++17"}, dir, "g++");
-            if (err != null) return "Lỗi biên dịch Validator: " + err;
+            String err = runCompiler(new String[] { "g++", srcFileName, "-o", exeName, "-std=c++17" }, dir, "g++");
+            if (err != null)
+                return "Lỗi biên dịch Validator: " + err;
         }
         return null;
     }
+
     public static String executeValidator(String language, String inputData) {
         File dir = new File(TEMP_DIR + File.separator + "validator_run");
-        if (!dir.exists()) return "Validator chưa được biên dịch.";
+        if (!dir.exists())
+            return "Validator chưa được biên dịch.";
         String lang = language.toLowerCase();
         String srcFileName = lang.equals("c++") ? "validator.cpp" : "validator.py";
         String exeName = "validator_exe";
         File inFile = new File(dir, "val_input.txt");
         File outFile = new File(dir, "val_output.txt");
         File errFile = new File(dir, "val_error.txt");
-        if (outFile.exists()) outFile.delete();
-        if (errFile.exists()) errFile.delete();
+        if (outFile.exists())
+            outFile.delete();
+        if (errFile.exists())
+            errFile.delete();
         try {
             Files.writeString(inFile.toPath(), inputData);
         } catch (IOException e) {
@@ -402,17 +473,19 @@ public class JudgeEngine {
         if (USE_DOCKER) {
             String absDir = dir.getAbsolutePath();
             if (lang.equals("c++")) {
-                pb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "gcc:latest", "./" + exeName);
+                pb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "gcc:latest",
+                        "./" + exeName);
             } else if (lang.equals("python")) {
-                pb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "python:3.9-slim", "python3", srcFileName);
+                pb.command("docker", "run", "--rm", "-i", "-v", absDir + ":/app", "-w", "/app", "python:3.9-slim",
+                        "python3", srcFileName);
             } else {
                 return "Validator không hỗ trợ ngôn ngữ: " + language;
             }
         } else {
             if (lang.equals("c++")) {
-                pb.command("./" + exeName);
+                pb.command(getExeCmd(exeName));
             } else if (lang.equals("python")) {
-                pb.command("python3", srcFileName);
+                pb.command(getPythonCmd(), srcFileName);
             } else {
                 return "Validator không hỗ trợ ngôn ngữ: " + language;
             }
@@ -426,14 +499,16 @@ public class JudgeEngine {
             }
             if (process.exitValue() != 0) {
                 String errorOutput = errFile.exists() ? Files.readString(errFile.toPath()).trim() : "";
-                if (errorOutput.length() > 200) errorOutput = errorOutput.substring(0, 200) + "...";
+                if (errorOutput.length() > 200)
+                    errorOutput = errorOutput.substring(0, 200) + "...";
                 return "Input không hợp lệ (exit code " + process.exitValue() + "): " + errorOutput;
             }
-            return null; 
+            return null;
         } catch (Exception e) {
             return "Lỗi hệ thống khi chạy Validator: " + e.getMessage();
         }
     }
+
     private static String detectClassToRun(File dir) {
         try {
             File[] files = dir.listFiles((d, name) -> name.endsWith(".class") && !name.contains("$"));
@@ -446,14 +521,18 @@ public class JudgeEngine {
                 String jname = jfiles[0].getName();
                 return jname.substring(0, jname.length() - 5);
             }
-        } catch (Exception e) { }
+        } catch (Exception e) {
+        }
         return "Main";
     }
+
     public static String runSolution(String sourceCode, String language, String inputData, int timeLimit) {
         String compileError = compileRefSolution(sourceCode, language);
-        if (compileError != null) return "ERROR: " + compileError;
+        if (compileError != null)
+            return "ERROR: " + compileError;
         return executeRefSolution(language, inputData, timeLimit);
     }
+
     private static SolutionResult createErrorResult(int solId, String errorMsg) {
         return new SolutionResult(0, solId, 0, "CE", 0, 0, errorMsg);
     }
