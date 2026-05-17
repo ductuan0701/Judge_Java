@@ -1,14 +1,10 @@
 package com.judge.dao;
-
 import com.judge.database.Database;
 import com.judge.models.Testcase;
-
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
-
 public class TestcaseDAO {
-
     public List<Testcase> getTestcasesByProblemId(int problemId) {
         List<Testcase> testcases = new ArrayList<>();
         String sql = "SELECT * FROM Testcases WHERE problem_id = ? AND deleted_at IS NULL";
@@ -25,7 +21,6 @@ public class TestcaseDAO {
         }
         return testcases;
     }
-
     public boolean addTestcase(Testcase testcase) {
         String sql = "INSERT INTO Testcases (problem_id, input_data, expected_output, is_hidden, is_ai_generated, ai_explanation) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection conn = Database.getConnection();
@@ -45,9 +40,7 @@ public class TestcaseDAO {
         }
         return false;
     }
-
     public boolean deleteTestcase(int id) {
-        // Soft-delete
         String sql = "UPDATE Testcases SET deleted_at = NOW() WHERE id = ?";
         try (Connection conn = Database.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -58,7 +51,6 @@ public class TestcaseDAO {
         }
         return false;
     }
-
     private void setTestcaseParameters(PreparedStatement pstmt, Testcase testcase) throws SQLException {
         pstmt.setInt(1, testcase.getProblemId());
         pstmt.setString(2, testcase.getInputData());
@@ -67,7 +59,6 @@ public class TestcaseDAO {
         pstmt.setBoolean(5, testcase.getIsAiGenerated());
         pstmt.setString(6, testcase.getAiExplanation());
     }
-
     private Testcase mapResultSetToTestcase(ResultSet rs) throws SQLException {
         return new Testcase(
                 rs.getInt("id"),

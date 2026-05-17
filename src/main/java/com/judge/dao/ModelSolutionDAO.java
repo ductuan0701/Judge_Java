@@ -1,15 +1,11 @@
 package com.judge.dao;
-
 import com.judge.database.Database;
 import com.judge.models.ModelSolution;
 import com.judge.models.SolutionResult;
-
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
-
 public class ModelSolutionDAO {
-
     public List<ModelSolution> getSolutionsByProblemId(int problemId) {
         List<ModelSolution> solutions = new ArrayList<>();
         String sql = "SELECT * FROM ModelSolutions WHERE problem_id = ? AND deleted_at IS NULL";
@@ -26,7 +22,6 @@ public class ModelSolutionDAO {
         }
         return solutions;
     }
-
     public boolean addSolution(ModelSolution solution) {
         String sql = "INSERT INTO ModelSolutions (problem_id, source_code, language, expected_verdict, actual_verdict, is_ai_generated, execution_time) VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = Database.getConnection();
@@ -38,7 +33,6 @@ public class ModelSolutionDAO {
             pstmt.setString(5, solution.getActualVerdict());
             pstmt.setBoolean(6, solution.isAiGenerated());
             pstmt.setInt(7, solution.getExecutionTime());
-            
             int rowsAffected = pstmt.executeUpdate();
             if (rowsAffected > 0) {
                 try (ResultSet rs = pstmt.getGeneratedKeys()) {
@@ -53,7 +47,6 @@ public class ModelSolutionDAO {
         }
         return false;
     }
-
     public boolean updateActualVerdict(int solutionId, String actualVerdict) {
         String sql = "UPDATE ModelSolutions SET actual_verdict = ? WHERE id = ? AND deleted_at IS NULL";
         try (Connection conn = Database.getConnection();
@@ -66,7 +59,6 @@ public class ModelSolutionDAO {
         }
         return false;
     }
-
     public void addSolutionResult(SolutionResult result) {
         String sql = "INSERT INTO SolutionResults (solution_id, testcase_id, status, execution_time, memory_used, error_message) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection conn = Database.getConnection();
@@ -86,7 +78,6 @@ public class ModelSolutionDAO {
             e.printStackTrace();
         }
     }
-    
     public List<SolutionResult> getResultsBySolutionId(int solutionId) {
         List<SolutionResult> results = new ArrayList<>();
         String sql = "SELECT * FROM SolutionResults WHERE solution_id = ?";
@@ -111,10 +102,6 @@ public class ModelSolutionDAO {
         }
         return results;
     }
-
-    /**
-     * Xoá toàn bộ kết quả chấm cũ của một solution trước khi chấm lại.
-     */
     public void deleteResultsBySolutionId(int solutionId) {
         String sql = "DELETE FROM SolutionResults WHERE solution_id = ?";
         try (Connection conn = Database.getConnection();
@@ -125,12 +112,7 @@ public class ModelSolutionDAO {
             e.printStackTrace();
         }
     }
-
-    /**
-     * Xoá một Solution khỏi DB.
-     */
     public boolean deleteSolution(int solutionId) {
-        // Soft-delete
         String sql = "UPDATE ModelSolutions SET deleted_at = NOW() WHERE id = ?";
         try (Connection conn = Database.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -141,10 +123,6 @@ public class ModelSolutionDAO {
         }
         return false;
     }
-
-    /**
-     * Cập nhật tổng thời gian thực thi vào bảng ModelSolutions.
-     */
     public boolean updateExecutionTime(int solutionId, int executionTime) {
         String sql = "UPDATE ModelSolutions SET execution_time = ? WHERE id = ?";
         try (Connection conn = Database.getConnection();
@@ -157,11 +135,6 @@ public class ModelSolutionDAO {
         }
         return false;
     }
-
-    /**
-     * ICPC/IOI Pipeline: Tìm Reference Solution (code chuẩn AC) cho một bài toán.
-     * Ưu tiên: actual_verdict = 'AC' trước, sau đó expected_verdict = 'AC'.
-     */
     public ModelSolution getACSolutionByProblemId(int problemId) {
         String sql = "SELECT * FROM ModelSolutions WHERE problem_id = ? AND deleted_at IS NULL AND (actual_verdict = 'AC' OR expected_verdict = 'AC') ORDER BY CASE WHEN actual_verdict = 'AC' THEN 0 ELSE 1 END LIMIT 1";
         try (Connection conn = Database.getConnection();
@@ -177,7 +150,6 @@ public class ModelSolutionDAO {
         }
         return null;
     }
-
     private ModelSolution mapResultSetToSolution(ResultSet rs) throws SQLException {
         return new ModelSolution(
                 rs.getInt("id"),
