@@ -3,6 +3,7 @@
 
 # Maven target
 /target/
+temp_judge/
 
 # IDE files
 .idea/

@@ -179,6 +179,8 @@ public class JudgeEngine {
         // 2. Nhận diện Hệ điều hành
         String osName = System.getProperty("os.name").toLowerCase();
         boolean isMac = osName.contains("mac");
+        boolean isWin = osName.contains("win");
+        String pythonCmd = isWin ? "python" : "python3";
 
         if (USE_DOCKER) {
             String absDir = dir.getAbsolutePath();
@@ -193,17 +195,18 @@ public class JudgeEngine {
         } else {
             // Chạy trực tiếp trên máy host
             if (lang.equals("c++")) {
-                if (isMac) {
-                    // Trên macOS: Bỏ qua ulimit để tránh OS chặn, đảm bảo code chạy được
-                    pb.command("./" + exeName);
+                if (isMac || isWin) {
+                    // Trên macOS/Windows: Bỏ qua ulimit để tránh OS chặn, đảm bảo code chạy được
+                    String execPath = new File(dir, exeName + (isWin ? ".exe" : "")).getAbsolutePath();
+                    pb.command(execPath);
                 } else {
                     // Trên Linux (Server): Kích hoạt ulimit -v để bắt MLE
                     pb.command("bash", "-c", "ulimit -v " + memLimitKb + " && ./" + exeName);
                 }
             } else if (lang.equals("python")) {
-                if (isMac) {
-                    // Bỏ qua ulimit trên Mac cho Python
-                    pb.command("python3", srcFileName);
+                if (isMac || isWin) {
+                    // Bỏ qua ulimit trên Mac/Win cho Python
+                    pb.command(pythonCmd, srcFileName);
                 } else {
                     pb.command("bash", "-c", "ulimit -v " + memLimitKb + " && python3 " + srcFileName);
                 }
@@ -282,9 +285,11 @@ public class JudgeEngine {
                     }
                 } else {
                     if (checkerLang.equals("c++")) {
-                        checkerPb.command("./" + checkerExeName, "input.txt", "output.txt", "expected.txt");
+                        String checkerCmd = new File(dir, checkerExeName + (System.getProperty("os.name").toLowerCase().contains("win") ? ".exe" : "")).getAbsolutePath();
+                        checkerPb.command(checkerCmd, "input.txt", "output.txt", "expected.txt");
                     } else {
-                        checkerPb.command("python3", "checker.py", "input.txt", "output.txt", "expected.txt");
+                        String pythonCmd = System.getProperty("os.name").toLowerCase().contains("win") ? "python" : "python3";
+                        checkerPb.command(pythonCmd, "checker.py", "input.txt", "output.txt", "expected.txt");
                     }
                 }
                 Process checkerProc = checkerPb.start();
@@ -428,9 +433,11 @@ public class JudgeEngine {
             }
         } else {
             if (lang.equals("c++")) {
-                pb.command("./" + exeName);
+                String cppCmd = new File(dir, exeName + (System.getProperty("os.name").toLowerCase().contains("win") ? ".exe" : "")).getAbsolutePath();
+                pb.command(cppCmd);
             } else if (lang.equals("python")) {
-                pb.command("python3", srcFileName);
+                String pythonCmd = System.getProperty("os.name").toLowerCase().contains("win") ? "python" : "python3";
+                pb.command(pythonCmd, srcFileName);
             } else if (lang.equals("java")) {
                 String classToRun = detectClassToRun(dir);
                 pb.command("java", "-cp", ".", classToRun);
@@ -523,9 +530,11 @@ public class JudgeEngine {
             }
         } else {
             if (lang.equals("c++")) {
-                pb.command("./" + exeName);
+                String cppCmd = new File(dir, exeName + (System.getProperty("os.name").toLowerCase().contains("win") ? ".exe" : "")).getAbsolutePath();
+                pb.command(cppCmd);
             } else if (lang.equals("python")) {
-                pb.command("python3", srcFileName);
+                String pythonCmd = System.getProperty("os.name").toLowerCase().contains("win") ? "python" : "python3";
+                pb.command(pythonCmd, srcFileName);
             } else {
                 return "Validator không hỗ trợ ngôn ngữ: " + language;
             }

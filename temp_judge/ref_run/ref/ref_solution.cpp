@@ -1,27 +1,21 @@
 #include <iostream>
-#include <algorithm>
-
-using namespace std;
 
 int main() {
-    ios_base::sync_with_stdio(false);
-    cin.tie(NULL);
+    std::ios_base::sync_with_stdio(false);
+    std::cin.tie(NULL);
 
-    int n;
-    if (!(cin >> n) || n == 0) return 0;
+    long long N, S;
+    if (!(std::cin >> N >> S)) return 0;
 
-    long long current_val;
-    cin >> current_val;
-    
-    long long max_so_far = current_val;
-    long long current_max = current_val;
-
-    for (int i = 1; i < n; ++i) {
-        cin >> current_val;
-        current_max = max(current_val, current_max + current_val);
-        max_so_far = max(max_so_far, current_max);
+    // Nếu S nhỏ hơn N, không thể chia thành N số nguyên dương (vì tối thiểu phải là N số 1)
+    if (S < N) {
+        std::cout << -1 << "\n";
+    } else {
+        for (int i = 0; i < N - 1; ++i) {
+            std::cout << 1 << " ";
+        }
+        std::cout << S - (N - 1) << "\n";
     }
 
-    cout << max_so_far << "\n";
     return 0;
 }

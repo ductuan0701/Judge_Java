@@ -1,140 +1,124 @@
-#include <iostream>   // For std::cout, std::cerr, std::endl
-#include <fstream>    // For std::ifstream
-#include <vector>     // For std::vector
-#include <string>     // For std::string, std::getline, std::stoll
-#include <algorithm>  // For std::max
-#include <stdexcept>  // For std::exception from stoll
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <vector>
+#include <numeric> // Not strictly needed, manual sum is easy
 
-// Function to trim leading/trailing whitespace from a string
-std::string trim(const std::string& str) {
-    size_t first = str.find_first_not_of(" \t\n\r");
-    if (std::string::npos == first) {
-        return ""; // If all whitespace, return empty string
-    }
-    size_t last = str.find_last_not_of(" \t\n\r");
-    return str.substr(first, (last - first + 1));
+// Function to signal Accepted (AC)
+void accept() {
+    std::exit(0);
+}
+
+// Function to signal Wrong Answer (WA)
+void wrong_answer() {
+    std::exit(1);
 }
 
 int main(int argc, char* argv[]) {
-    // Check if correct number of arguments are provided
+    // Optimize C++ standard streams for competitive programming
+    std::ios_base::sync_with_stdio(false);
+    std::cin.tie(NULL);
+
+    // Ensure correct number of command-line arguments (input, participant_output, standard_answer)
     if (argc != 4) {
         std::cerr << "Usage: " << argv[0] << " <input_file> <output_file> <answer_file>" << std::endl;
-        return 1; // Indicate checker internal error
+        wrong_answer(); // This indicates an error in calling the checker itself.
     }
 
-    // Open input, contestant's output, and judge's answer files
-    std::ifstream inputFile(argv[1]);
-    std::ifstream outputFile(argv[2]);
-    std::ifstream answerFile(argv[3]);
-
-    // Check if files were opened successfully
-    if (!inputFile.is_open()) {
-        std::cerr << "Error: Could not open input file " << argv[1] << std::endl;
-        std::cout << "WA" << std::endl; // Report WA if input file missing, as contestant cannot run.
-        return 1;
-    }
-    if (!outputFile.is_open()) {
-        std::cerr << "Error: Could not open output file " << argv[2] << std::endl;
-        std::cout << "WA" << std::endl; // Report WA if output file missing.
-        return 1;
-    }
-    // Although we calculate the answer, checking the answer file ensures environment completeness.
-    if (!answerFile.is_open()) {
-        std::cerr << "Error: Could not open answer file " << argv[3] << std::endl;
-        std::cout << "WA" << std::endl; // Report WA if answer file missing.
-        return 1;
+    // Open input file
+    std::ifstream fin(argv[1]);
+    if (!fin.is_open()) {
+        std::cerr << "Error: Could not open input file '" << argv[1] << "'" << std::endl;
+        wrong_answer(); // Checker configuration error
     }
 
-    // --- 1. Read input and calculate the correct answer using Kadane's Algorithm ---
-    int N;
-    if (!(inputFile >> N)) {
-        // Failed to read N from input file (e.g., empty or malformed)
-        std::cerr << "Error: Failed to read N from input file." << std::endl;
-        std::cout << "WA" << std::endl; // Treat as WA as input format is incorrect.
-        return 0; // Exit with 0 for contestant WA.
+    // Open participant's output file
+    std::ifstream fout(argv[2]);
+    if (!fout.is_open()) {
+        std::cerr << "Error: Could not open participant's output file '" << argv[2] << "'" << std::endl;
+        wrong_answer(); // Participant's output file is missing or unreadable.
     }
 
-    std::vector<long long> A(N);
-    for (int i = 0; i < N; ++i) {
-        if (!(inputFile >> A[i])) {
-            // Failed to read an element of A
-            std::cerr << "Error: Failed to read A[" << i << "] from input file." << std::endl;
-            std::cout << "WA" << std::endl;
-            return 0;
+    // Read N and S from the input file
+    long long N, S;
+    if (!(fin >> N >> S)) {
+        std::cerr << "Error: Failed to read N and S from input file." << std::endl;
+        wrong_answer(); // Malformed input file, checker configuration error
+    }
+    fin.close();
+
+    // Case 1: It's impossible to form a sequence of N positive integers that sum to S.
+    // The minimum sum for N positive integers is N * 1 = N.
+    if (S < N) {
+        std::string token;
+        // Try to read the first token from participant's output
+        if (!(fout >> token)) {
+            // Output is empty or malformed when it should contain "-1"
+            std::cerr << "WA: Expected -1, but output is empty or malformed." << std::endl;
+            wrong_answer();
+        }
+
+        // Check if the token is exactly "-1"
+        if (token == "-1") {
+            // Check for any extra output after "-1"
+            std::string extra_token;
+            if (fout >> extra_token) {
+                std::cerr << "WA: Expected only -1, but found extra output." << std::endl;
+                wrong_answer();
+            }
+            accept(); // Correctly printed -1
+        } else {
+            // Output is not -1 when it should be
+            std::cerr << "WA: Expected -1, but received '" << token << "'." << std::endl;
+            wrong_answer();
         }
     }
-    inputFile.close(); // Close input file after reading
 
-    // Kadane's Algorithm to find the maximum subarray sum
-    // Constraints: 1 <= N <= 100000, so A[0] always exists.
-    long long max_so_far = A[0];
-    long long current_max_ending_here = A[0];
+    // Case 2: A solution should exist (S >= N).
+    // The participant's output must contain N positive integers that sum to S.
+    long long current_sum = 0;
+    long long count_elements = 0;
+    long long val;
 
-    for (int i = 1; i < N; ++i) {
-        current_max_ending_here = std::max(A[i], current_max_ending_here + A[i]);
-        max_so_far = std::max(max_so_far, current_max_ending_here);
-    }
-    long long correct_answer = max_so_far;
+    for (long long i = 0; i < N; ++i) {
+        // Try to read a number
+        if (!(fout >> val)) {
+            // Not enough numbers, or non-numeric input encountered before N elements are read
+            std::cerr << "WA: Not enough numbers provided, or non-numeric input at element " << i + 1 << "." << std::endl;
+            wrong_answer();
+        }
 
-    // --- 2. Read contestant's output ---
-    std::string contestantOutputLine;
-    // Read the entire line to handle potential extra whitespace
-    if (!std::getline(outputFile, contestantOutputLine)) {
-        // Output file is empty or cannot be read
-        std::cout << "WA" << std::endl;
-        return 0;
-    }
-    outputFile.close(); // Close contestant's output file
+        // Check if the number is positive
+        if (val <= 0) {
+            std::cerr << "WA: Element " << i + 1 << " is " << val << ", but must be a positive integer." << std::endl;
+            wrong_answer();
+        }
 
-    contestantOutputLine = trim(contestantOutputLine); // Trim whitespace
-
-    long long contestant_output_val;
-    try {
-        contestant_output_val = std::stoll(contestantOutputLine);
-    } catch (const std::exception& e) {
-        // Contestant's output is not a valid number (e.g., "abc", empty string after trim)
-        std::cerr << "Error: Contestant's output is not a valid number: '" << contestantOutputLine << "'" << std::endl;
-        std::cout << "WA" << std::endl;
-        return 0;
+        current_sum += val;
+        count_elements++;
     }
 
-    // --- 3. Read judge's answer file (for consistency check) ---
-    // This step is primarily for verifying the judge's test data integrity
-    // rather than directly for grading the contestant.
-    std::string judgeAnswerLine;
-    if (!std::getline(answerFile, judgeAnswerLine)) {
-        std::cerr << "Error: Failed to read from judge's answer file " << argv[3] << "." << std::endl;
-        std::cout << "WA" << std::endl; // Treat as system error leading to WA.
-        return 1;
-    }
-    answerFile.close(); // Close judge's answer file
-
-    judgeAnswerLine = trim(judgeAnswerLine);
-
-    long long judge_answer_val;
-    try {
-        judge_answer_val = std::stoll(judgeAnswerLine);
-    } catch (const std::exception& e) {
-        std::cerr << "Error: Judge's answer file contains invalid number: '" << judgeAnswerLine << "'" << std::endl;
-        std::cout << "WA" << std::endl; // Treat as system error leading to WA.
-        return 1;
+    // After reading N numbers, check for any extra output
+    std::string extra_token;
+    if (fout >> extra_token) {
+        std::cerr << "WA: Too many numbers printed. Expected " << N << " numbers." << std::endl;
+        wrong_answer();
     }
 
-    // Consistency check: The answer calculated by the checker should match the provided answer file.
-    // If they don't, it indicates an issue with the checker's logic or the test case generation.
-    if (correct_answer != judge_answer_val) {
-        std::cerr << "Internal Checker Error: Computed answer (" << correct_answer
-                  << ") does not match judge's answer file (" << judge_answer_val << ")." << std::endl;
-        std::cout << "WA" << std::endl; // Report as WA, as this is an internal failure that impacts scoring.
-        return 1;
+    // Final checks
+    if (count_elements != N) {
+        // This case should ideally be caught by the loop's `fout >> val` check,
+        // but included for robustness.
+        std::cerr << "WA: Incorrect number of elements. Expected " << N << ", found " << count_elements << "." << std::endl;
+        wrong_answer();
+    }
+    if (current_sum != S) {
+        std::cerr << "WA: Sum of elements is " << current_sum << ", but expected " << S << "." << std::endl;
+        wrong_answer();
     }
 
-    // --- 4. Compare contestant's output with the correct answer ---
-    if (contestant_output_val == correct_answer) {
-        std::cout << "AC" << std::endl;
-    } else {
-        std::cout << "WA" << std::endl;
-    }
+    // All checks passed
+    accept();
 
-    return 0; // Successful execution of checker (regardless of AC/WA for contestant)
+    return 0; // Should not be reached due to std::exit calls.
 }
